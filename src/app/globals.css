@@ -1,0 +1,15 @@
+@import "tailwindcss";
+
+/* Tokens de la guía visual (SPEC.md, sección 7). La Fase 2 los puede afinar. */
+@theme {
+  --color-paper: #faf7f2;
+  --color-sand: #ebe4d8;
+  --color-stone: #6f675c;
+  --color-ink: #211d18;
+  --color-clay: #a4472a;
+}
+
+body {
+  background: var(--color-paper);
+  color: var(--color-ink);
+}

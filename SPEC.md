@@ -1,0 +1,256 @@
+# SPEC.md: Kit de Ventas Inmobiliario
+
+Contrato del proyecto. Si el código y este archivo se contradicen, se corrige uno de los dos en el mismo cambio. **Los contratos de API y de base de datos no se modifican sin confirmación.**
+
+## 1. Producto
+
+Micro-SaaS para agentes inmobiliarios independientes de LATAM. Un agente registra sus propiedades, obtiene una ficha pública por propiedad, un catálogo público propio, textos listos para WhatsApp, portales y TikTok, y (Fase 2) flyers descargables.
+
+| Fase | Alcance | Responsable |
+|---|---|---|
+| 1 | Base de datos, auth, API, subida a R2, IA, modo demo, pantallas mínimas | Claude Code |
+| 2 | UI completa, fichas, catálogo, dashboard, flyers con `html-to-image` | Google Antigravity |
+
+**Stack:** Next.js 16 (App Router), React 19, TypeScript estricto, Tailwind CSS 4, Supabase (Postgres + Auth), Cloudflare R2, Gemini Flash, Zod 4.
+
+## 2. Regla de negocio: plan free
+
+- `free`: máximo **2** propiedades con `status = 'active'`. `pro`: sin límite.
+- Se valida **siempre en servidor**, al crear una propiedad activa y al reactivar una vendida:
+  1. en la API, que responde `403 PLAN_LIMIT_REACHED`;
+  2. en un trigger de Postgres que bloquea la fila del agente, para cubrir peticiones simultáneas y escrituras directas con la anon key.
+- Las propiedades `sold` no cuentan. Editar una propiedad ya activa nunca se bloquea.
+- Si un agente baja de `pro` a `free` conserva sus activas, pero no puede crear ni reactivar hasta tener menos de 2.
+- El agente no puede cambiar su propio `plan`. Solo `service_role` (panel de Supabase o un futuro webhook de pago).
+
+## 3. Base de datos
+
+Fuente: `supabase/migrations/001_init.sql`.
+
+### `agents`
+
+| Columna | Tipo | Reglas |
+|---|---|---|
+| `id` | uuid | PK, FK `auth.users(id)` on delete cascade |
+| `full_name` | text | not null, máx. 120 |
+| `slug` | text | not null, único. Lo genera la base de datos; no editable |
+| `whatsapp_number` | text | null hasta configurar el perfil. E.164: `+51987654321` |
+| `agency_name` | text | null, máx. 120 |
+| `avatar_url` | text | null |
+| `plan` | text | `'free' \| 'pro'`, default `'free'`. No editable por el agente |
+| `created_at` | timestamptz | default `now()` |
+
+### `properties`
+
+| Columna | Tipo | Reglas |
+|---|---|---|
+| `id` | uuid | PK, default `gen_random_uuid()` |
+| `agent_id` | uuid | not null, FK `agents(id)` on delete cascade |
+| `slug` | text | not null, único. Lo genera la API; no editable |
+| `title` | text | not null, 3 a 120 |
+| `operation` | text | `'venta' \| 'alquiler'` |
+| `property_type` | text | `'departamento' \| 'casa' \| 'oficina' \| 'local' \| 'terreno' \| 'otro'` |
+| `price` | numeric(14,2) | > 0 |
+| `currency` | text | `'USD' \| 'PEN'` |
+| `district` | text | not null, 2 a 80 |
+| `area_m2` | numeric(10,2) | null o > 0 |
+| `bedrooms` | int | null o 0 a 50 |
+| `bathrooms` | int | null o 0 a 50 |
+| `description_raw` | text | null, máx. 4000. **Es público**: no pedir notas privadas aquí |
+| `photos` | jsonb | array de strings (URLs), máx. 10, default `[]`. La primera es la portada |
+| `ai_copy` | jsonb | null o `{ whatsapp, portal, tiktok_script }` |
+| `status` | text | `'active' \| 'sold'`, default `'active'` |
+| `created_at` | timestamptz | default `now()` |
+
+### RLS y permisos
+
+| Quién | `agents` | `properties` |
+|---|---|---|
+| Anónimo | lee todo **menos `plan`** | lee `status = 'active'` |
+| Autenticado | lee todo; edita en su fila solo `full_name, whatsapp_number, agency_name, avatar_url` | lee activas de todos y todas las suyas; crea, edita y borra solo las suyas |
+
+- La fila de `agents` la crea un trigger al registrarse el usuario y se borra en cascada con él. No hay insert ni delete desde el cliente.
+- `id`, `agent_id`, `slug` y `created_at` no se pueden editar (permisos por columna).
+- Como anónimo, `select('*')` sobre `agents` falla por `plan`: pedir columnas explícitas.
+
+## 4. Rutas
+
+| Ruta | Acceso | Contenido |
+|---|---|---|
+| `/` | pública | Portada |
+| `/login` | pública | Ingreso y registro con correo y contraseña. Con sesión redirige a `/dashboard` |
+| `/auth/callback` | pública | Confirmación de correo. No es una pantalla |
+| `/dashboard` | privada | Propiedades del agente y su perfil |
+| `/dashboard/nueva` | privada | Alta de propiedad |
+| `/dashboard/propiedad/[id]/flyers` | privada | Flyers (marcador en Fase 1) |
+| `/p/[slug]` | pública | Ficha de una propiedad activa. Vendida o inexistente: 404 |
+| `/a/[slug]` | pública | Catálogo de propiedades activas del agente |
+
+`/dashboard/*` se protege en `src/proxy.ts` (sin sesión redirige a `/login?next=...`). Además, cada página privada y cada endpoint verifica la sesión por su cuenta.
+
+Las páginas (Server Components) leen los datos con funciones de servidor, no con `fetch` a la API:
+
+| Función | Archivo | Devuelve |
+|---|---|---|
+| `getPublicProperty(slug)` | `src/lib/server/public.ts` | `{ property, agent } \| null` |
+| `getPublicCatalog(slug)` | `src/lib/server/public.ts` | `{ agent, properties } \| null` |
+| `requirePageSession()` | `src/lib/server/auth.ts` | `{ agentId, repo, demo }`; sin sesión redirige a `/login` |
+| `getOwnAgent(session)` | `src/lib/server/agents.ts` | `Agent` |
+| `session.repo.listProperties(status?)` | `src/lib/server/repo.ts` | `Property[]` |
+| `getOwnProperty(session, id)` | `src/lib/server/properties.ts` | `Property`; si no existe lanza `ApiError` `NOT_FOUND` |
+
+Tipos y esquemas Zod compartidos con el navegador: `src/lib/schemas.ts`.
+
+## 5. API
+
+JSON en ambos sentidos. Desde el navegador conviene usar `apiFetch` (`src/lib/client/api.ts`), que lanza `ApiRequestError` con `code`, `message` y `details`. Autenticación por cookie de sesión de Supabase (mismo origen, no hay que enviar nada extra). Todos los endpoints son privados.
+
+### 5.1 Errores
+
+```json
+{ "error": { "code": "VALIDATION_ERROR", "message": "Revisa los datos enviados.", "details": [{ "path": "price", "message": "..." }] } }
+```
+
+`message` está en español y se puede mostrar al usuario. `details` solo aparece en `VALIDATION_ERROR`; `path` usa puntos (`files.0.size`) y es `""` si el problema es el cuerpo completo.
+
+| HTTP | `code` | Dónde |
+|---|---|---|
+| 400 | `VALIDATION_ERROR` | todos. Incluye JSON inválido y campos desconocidos (`plan`, `slug`, `agent_id`...) |
+| 400 | `PHOTO_LIMIT_REACHED` | `upload-url` |
+| 401 | `UNAUTHENTICATED` | todos |
+| 403 | `PLAN_LIMIT_REACHED` | `POST /api/properties`, `PATCH /api/properties/[id]` |
+| 404 | `NOT_FOUND` | propiedad inexistente **o de otro agente** |
+| 429 | `AI_RATE_LIMITED` | `generate-copy` |
+| 500 | `INTERNAL_ERROR` | todos |
+| 502 | `AI_FAILED` | `generate-copy`: fallo del proveedor o respuesta con formato inválido |
+| 503 | `AI_NOT_CONFIGURED` | `generate-copy` sin `GEMINI_API_KEY` |
+| 503 | `STORAGE_NOT_CONFIGURED` | `upload-url` sin variables de R2 |
+| 503 | `CONFIG_MISSING` | todos, en producción sin claves de Supabase |
+| 504 | `AI_TIMEOUT` | `generate-copy`, más de 25 s |
+
+### 5.2 Objetos
+
+```jsonc
+// Agent
+{
+  "id": "uuid", "full_name": "Sofía Mendoza", "slug": "sofia-mendoza",
+  "whatsapp_number": "+51900000000", // o null
+  "agency_name": "Mendoza Propiedades", // o null
+  "avatar_url": "https://...", // o null
+  "plan": "free", "created_at": "2026-01-15T15:00:00+00:00"
+}
+
+// Property
+{
+  "id": "uuid", "agent_id": "uuid", "slug": "depa-miraflores-2d-a4f1",
+  "title": "Departamento con vista al parque en Miraflores",
+  "operation": "venta", "property_type": "departamento",
+  "price": 245000, "currency": "USD", "district": "Miraflores",
+  "area_m2": 92, "bedrooms": 2, "bathrooms": 2, // cada uno puede ser null
+  "description_raw": "...", // o null
+  "photos": ["https://..."],
+  "ai_copy": { "whatsapp": "...", "portal": "...", "tiktok_script": "..." }, // o null
+  "status": "active", "created_at": "2026-01-20T15:00:00+00:00"
+}
+```
+
+En páginas públicas el agente es `PublicAgent`: lo mismo sin `plan` ni `created_at`.
+
+### 5.3 `GET /api/agent`
+**200** `{ "agent": Agent }`
+
+### 5.4 `PATCH /api/agent`
+Al menos un campo:
+```json
+{ "full_name": "Sofía Mendoza", "whatsapp_number": "+51900000000", "agency_name": "Mendoza Propiedades", "avatar_url": null }
+```
+- `full_name`: 2 a 120. `whatsapp_number`: con código de país; se aceptan espacios, guiones y paréntesis, y se guarda como E.164. `agency_name`: string o `null`.
+- `avatar_url`: `null`, la actual, o una `public_url` obtenida de `POST /api/upload-url`.
+
+**200** `{ "agent": Agent }`
+
+### 5.5 `GET /api/properties`
+Query opcional `?status=active|sold`. Solo las propias, más recientes primero.
+**200** `{ "properties": Property[] }`
+
+### 5.6 `POST /api/properties`
+```json
+{
+  "title": "Departamento con vista al parque en Miraflores",
+  "operation": "venta", "property_type": "departamento",
+  "price": 245000, "currency": "USD", "district": "Miraflores",
+  "area_m2": 92, "bedrooms": 2, "bathrooms": 2,
+  "description_raw": "Piso 5, cochera incluida", "photos": [], "ai_copy": null, "status": "active"
+}
+```
+- Obligatorios: `title, operation, property_type, price, currency, district`. El resto es opcional (`null`, `[]` y `"active"` por defecto).
+- Los números se envían como número, no como texto.
+- `photos`: máx. 10, solo `public_url` propias obtenidas de `POST /api/upload-url`.
+
+**201** `{ "property": Property }` · **403** `PLAN_LIMIT_REACHED`
+
+### 5.7 `GET /api/properties/[id]`
+**200** `{ "property": Property }` · **404** `NOT_FOUND`
+
+### 5.8 `PATCH /api/properties/[id]`
+Cualquier subconjunto no vacío de los campos del `POST`. `photos` reemplaza el array completo (sirve para reordenar o quitar) y acepta también las URLs que ya tenía. El `slug` no cambia.
+**200** `{ "property": Property }` · **403** `PLAN_LIMIT_REACHED` al pasar de `sold` a `active` · **404**
+
+### 5.9 `DELETE /api/properties/[id]`
+**204** sin cuerpo · **404** `NOT_FOUND`
+
+### 5.10 `POST /api/upload-url`
+```json
+{ "property_id": "uuid", "files": [{ "content_type": "image/webp", "size": 384213 }] }
+```
+- `property_id` es opcional: se omite al crear una propiedad o subir el avatar.
+- `content_type`: `image/webp` o `image/jpeg`. `size`: bytes exactos, máx. 2097152 (2 MB).
+- `PHOTO_LIMIT_REACHED` si hay más de 10 archivos, o si sumados a las fotos ya guardadas de `property_id` superan 10.
+
+**200**, en el mismo orden que `files`:
+```json
+{ "uploads": [{ "upload_url": "https://...", "public_url": "https://...", "headers": { "Content-Type": "image/webp" }, "expires_in": 300 }] }
+```
+
+`uploadPhotos(files, propertyId?)` de `src/lib/client/upload-photos.ts` ya hace los pasos 1 a 3 y devuelve las `public_url`. Flujo completo:
+1. `compressImage(file)` de `src/lib/client/compress-image.ts`.
+2. `POST /api/upload-url` con `type` y `size` del archivo **comprimido**.
+3. `fetch(upload_url, { method: "PUT", headers, body: file })`. Tipo y tamaño van firmados: si no coinciden, R2 responde 403.
+4. Guardar las `public_url` en `photos` con `POST` o `PATCH /api/properties`.
+
+### 5.11 `POST /api/generate-copy`
+```json
+{
+  "title": "opcional", "operation": "venta", "property_type": "departamento",
+  "price": 245000, "currency": "USD", "district": "Miraflores",
+  "area_m2": 92, "bedrooms": 2, "bathrooms": 2, "description_raw": "Piso 5, cochera incluida"
+}
+```
+Obligatorios: `operation, property_type, price, currency, district`.
+
+**200**
+```json
+{ "copy": { "whatsapp": "...", "portal": "...", "tiktok_script": "..." } }
+```
+**No guarda nada**: para conservar el texto, enviarlo como `ai_copy` en `POST` o `PATCH /api/properties`. Puede tardar varios segundos; mostrar estado de carga.
+
+## 6. Modo demo
+
+Se activa solo si faltan **las dos** claves públicas de Supabase y `NODE_ENV` no es `production`. En producción sin claves se responde `CONFIG_MISSING`; nunca se muestran datos falsos.
+
+- Sesión simulada de `sofia-mendoza` (plan `free`, 2 activas): `/dashboard` abre sin login.
+- `/a/sofia-mendoza`, `/p/depa-miraflores-2d-a4f1` (USD), `/p/depa-jesus-maria-3d-b7c2` (PEN).
+- Los cambios viven en memoria y se pierden al reiniciar el servidor.
+- `POST /api/properties` devuelve `PLAN_LIMIT_REACHED` de entrada. Para probar un alta, marcar antes una propiedad como `sold` o enviar `status: "sold"`.
+- `generate-copy` devuelve un texto de ejemplo si no hay `GEMINI_API_KEY`; `upload-url` responde `STORAGE_NOT_CONFIGURED` si no hay R2.
+
+## 7. Guía visual (Fase 2)
+
+Estética editorial inmobiliaria moderna: se parece más a una revista de arquitectura que a un panel SaaS.
+
+- **Mobile-first a 390px.** La mayoría abre los enlaces desde WhatsApp. Después se adapta a escritorio.
+- **Neutros cálidos** como base, un solo acento. Tokens en `src/app/globals.css`: `paper`, `sand`, `stone`, `ink`, `clay`.
+- **Jerarquía:** primero **precio** y **distrito**, luego metraje, dormitorios y baños, y al final el título y la descripción.
+- Fotografía grande, aire generoso, líneas finas en lugar de sombras y tarjetas anidadas.
+- CTA de WhatsApp siempre accesible en fichas; objetivos táctiles de 44px o más; contraste AA.
+- Precios con `formatPrice` y enlaces con `whatsappLink` (`src/lib/format.ts`). Textos en español neutro de LATAM.
