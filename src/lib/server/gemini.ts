@@ -1,5 +1,6 @@
 import "server-only";
 import { ApiError as GeminiError, GoogleGenAI } from "@google/genai";
+import { z } from "zod";
 import { formatPrice } from "../format";
 import { aiCopySchema, type AiCopy, type GenerateCopyInput } from "../schemas";
 import { getBackend } from "../supabase/config";
@@ -60,11 +61,12 @@ export async function generateCopy(input: GenerateCopyInput): Promise<AiCopy> {
     throw new ApiError("AI_NOT_CONFIGURED");
   }
 
+  const model = process.env.GEMINI_MODEL || DEFAULT_MODEL;
   const signal = AbortSignal.timeout(TIMEOUT_MS);
   let text: string | undefined;
   try {
     const response = await new GoogleGenAI({ apiKey }).models.generateContent({
-      model: process.env.GEMINI_MODEL || DEFAULT_MODEL,
+      model,
       contents: `Datos de la propiedad:\n${describe(input)}`,
       config: {
         systemInstruction: SYSTEM_PROMPT,
@@ -75,11 +77,49 @@ export async function generateCopy(input: GenerateCopyInput): Promise<AiCopy> {
     });
     text = response.text;
   } catch (error) {
-    if (signal.aborted) throw new ApiError("AI_TIMEOUT");
-    console.error("[gemini]", error);
+    if (signal.aborted) {
+      console.error(`[generate-copy] Gemini no respondió en ${TIMEOUT_MS / 1000} s · modelo=${model}`);
+      throw new ApiError("AI_TIMEOUT");
+    }
+    const reason = describeFailure(error).split(apiKey).join("[clave]").slice(0, 600);
+    console.error(`[generate-copy] Gemini falló: ${reason} · modelo=${model} · clave=${describeKey(apiKey)}`);
     throw new ApiError(error instanceof GeminiError && error.status === 429 ? "AI_RATE_LIMITED" : "AI_FAILED");
   }
   return parseCopy(text);
+}
+
+const googleErrorSchema = z.object({
+  error: z.object({
+    status: z.string().optional(),
+    message: z.string().optional(),
+    details: z.array(z.object({ reason: z.string().optional() })).optional(),
+  }),
+});
+
+/** El motivo en una línea, p. ej. `HTTP 400 INVALID_ARGUMENT (API_KEY_INVALID): API key not valid...`. */
+function describeFailure(error: unknown): string {
+  if (!(error instanceof GeminiError)) return error instanceof Error ? `${error.name}: ${error.message}` : String(error);
+  let body: unknown;
+  try {
+    body = JSON.parse(error.message);
+  } catch {
+    return `HTTP ${error.status}: ${error.message}`;
+  }
+  const parsed = googleErrorSchema.safeParse(body);
+  if (!parsed.success) return `HTTP ${error.status}: ${error.message}`;
+  const { status, message, details = [] } = parsed.data.error;
+  const reasons = details.flatMap((detail) => detail.reason ?? []);
+  const head = [`HTTP ${error.status}`, status, reasons.length > 0 && `(${reasons.join(", ")})`].filter(Boolean);
+  return `${head.join(" ")}: ${message ?? ""}`;
+}
+
+/** Forma de la clave sin revelarla: delata comillas, espacios o un valor que no es una clave de AI Studio. */
+function describeKey(key: string): string {
+  const format = key.startsWith("AQ.") ? "AQ." : key.startsWith("AIza") ? "AIza" : "ni AQ. ni AIza";
+  const notes = [`${key.length} caracteres`];
+  if (/^["']|["']$/.test(key)) notes.push("entre comillas");
+  if (/\s/.test(key)) notes.push("con espacios");
+  return `${format} (${notes.join(", ")})`;
 }
 
 function parseCopy(text: string | undefined): AiCopy {
@@ -87,12 +127,12 @@ function parseCopy(text: string | undefined): AiCopy {
   try {
     value = JSON.parse(text ?? "");
   } catch {
-    console.error("[gemini] la respuesta no es JSON");
+    console.error("[generate-copy] Gemini devolvió una respuesta que no es JSON");
     throw new ApiError("AI_FAILED");
   }
   const result = aiCopySchema.safeParse(value);
   if (!result.success) {
-    console.error("[gemini] formato inesperado", result.error.issues);
+    console.error("[generate-copy] Gemini devolvió un JSON con formato inesperado", result.error.issues);
     throw new ApiError("AI_FAILED");
   }
   return result.data;

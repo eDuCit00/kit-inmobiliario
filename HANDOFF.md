@@ -50,8 +50,15 @@ La cuenta demo ya tiene sus 2 activas: crear otra devuelve `PLAN_LIMIT_REACHED`.
    ```json
    [{ "AllowedOrigins": ["http://localhost:3000", "https://TU-DOMINIO"], "AllowedMethods": ["PUT"], "AllowedHeaders": ["content-type"], "MaxAgeSeconds": 3600 }]
    ```
-3. **Gemini:** crea `GEMINI_API_KEY` en Google AI Studio.
-4. Copia `.env.example` como `.env.local`. En el hosting, define las variables **antes del build**: las `NEXT_PUBLIC_*` y el dominio de R2 quedan fijados al compilar.
+3. **Gemini:** crea `GEMINI_API_KEY` en Google AI Studio. Desde el 28-may-2026 AI Studio solo emite claves de autorización `AQ.`; funcionan con el SDK actual. Cópiala completa con «Copy key» desde el detalle de la clave (la lista la muestra enmascarada) y pégala en Vercel **sin comillas** y sin `GEMINI_API_KEY=` delante.
+4. Copia `.env.example` como `.env.local`. En el hosting, define las variables **antes del build**: las `NEXT_PUBLIC_*` y el dominio de R2 quedan fijados al compilar. Los nombres deben coincidir con `.env.example` (p. ej. `R2_BUCKET`, no `R2_BUCKET_NAME`). Tras cambiar una variable en Vercel, vuelve a desplegar.
+
+## Diagnóstico de `generate-copy`
+Cada fallo deja una línea `[generate-copy]` en los logs de Vercel con el HTTP y el motivo de Google, el modelo y la forma de la clave (prefijo, largo, comillas), nunca la clave. Cómo leerla:
+- `HTTP 400 INVALID_ARGUMENT (API_KEY_INVALID)` con `clave=ni AQ. ni AIza`: el valor configurado no es una clave (comillas, texto de relleno o pegado con el nombre de la variable).
+- `HTTP 401 UNAUTHENTICATED (ACCESS_TOKEN_TYPE_UNSUPPORTED)` con `clave=AQ.`: Google no reconoce esa clave `AQ.`. Una clave recién creada tarda hasta un minuto en activarse. Si sigue, créala de nuevo en AI Studio.
+- `HTTP 404`: el modelo no existe; revisa `GEMINI_MODEL`.
+- `Gemini no respondió en 25 s`: timeout (la UI muestra `AI_TIMEOUT`, no `AI_FAILED`).
 
 ## Verificado y por verificar
 **Verificado:** tipos, lint, pruebas y build sin claves. SQL, RLS y seed en Postgres embebido (PGlite) con el esquema `auth` simulado. En navegador, en demo: perfil, cambio de estado, alta, compresión a WebP y subida a un servidor local que imita R2. En producción sin claves responde 503.
@@ -61,7 +68,7 @@ La cuenta demo ya tiene sus 2 activas: crear otra devuelve `PLAN_LIMIT_REACHED`.
 - Consultas de `src/lib/server/repo-supabase.ts` contra un proyecto Supabase real.
 - El seed en un proyecto real (el login de `sofia@demo.local`).
 - Subida a R2 con su CORS.
-- Calidad y tiempo de respuesta de Gemini, y que el modelo por defecto `gemini-flash-latest` esté disponible en tu cuenta.
+- Calidad y tiempo de respuesta de Gemini con una clave válida. El alias `gemini-flash-latest` sigue vigente en la documentación de Google (dic-2026) y no tiene fecha de retiro.
 - La alternativa JPEG de `compressImage` en Safari.
 
 ## Pendiente antes de lanzar

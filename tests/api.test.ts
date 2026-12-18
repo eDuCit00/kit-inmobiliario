@@ -152,6 +152,36 @@ describe("/api/generate-copy", () => {
     gemini.generateContent.mockRejectedValueOnce(new Error("aborted"));
     expect((await post()).status).toBe(504);
   });
+
+  it("registra el motivo del rechazo de Google sin exponer la clave", async () => {
+    vi.stubEnv("GEMINI_API_KEY", '"AQ.clave-secreta-123"');
+    const googleBody = {
+      error: {
+        code: 400,
+        message: "API key not valid. Please pass a valid API key.",
+        status: "INVALID_ARGUMENT",
+        details: [{ "@type": "type.googleapis.com/google.rpc.ErrorInfo", reason: "API_KEY_INVALID" }],
+      },
+    };
+    gemini.generateContent.mockRejectedValueOnce(new GeminiError({ status: 400, message: JSON.stringify(googleBody) }));
+
+    expect((await post()).status).toBe(502);
+    const logged = vi.mocked(console.error).mock.calls.flat().map(String).join("\n");
+    expect(logged).toContain("[generate-copy]");
+    expect(logged).toContain("HTTP 400 INVALID_ARGUMENT (API_KEY_INVALID)");
+    expect(logged).toContain("API key not valid");
+    expect(logged).toContain("modelo=gemini-flash-latest");
+    expect(logged).toContain("entre comillas");
+    expect(logged).not.toContain("clave-secreta-123");
+  });
+
+  it("registra el timeout", async () => {
+    vi.stubEnv("GEMINI_API_KEY", "clave");
+    vi.spyOn(AbortSignal, "timeout").mockReturnValueOnce(AbortSignal.abort());
+    gemini.generateContent.mockRejectedValueOnce(new Error("aborted"));
+    expect((await post()).status).toBe(504);
+    expect(vi.mocked(console.error).mock.calls.flat().map(String).join("\n")).toContain("[generate-copy] Gemini no respondió");
+  });
 });
 
 describe("en producción sin claves", () => {
