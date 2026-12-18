@@ -18,6 +18,7 @@ export function LoginForm({ next }: { next: string }) {
   const [mode, setMode] = useState<"login" | "signup">("login");
   const [pending, setPending] = useState(false);
   const [message, setMessage] = useState("");
+  const [isError, setIsError] = useState(false);
 
   async function onSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -26,6 +27,7 @@ export function LoginForm({ next }: { next: string }) {
     const password = String(form.get("password"));
     setPending(true);
     setMessage("");
+    setIsError(false);
 
     try {
       const { auth } = createClient();
@@ -41,6 +43,7 @@ export function LoginForm({ next }: { next: string }) {
               },
             });
       if (error) {
+        setIsError(true);
         setMessage(MESSAGES[error.code ?? ""] ?? "No pudimos completar la solicitud. Inténtalo de nuevo.");
       } else if (data.session) {
         router.replace(next);
@@ -50,44 +53,84 @@ export function LoginForm({ next }: { next: string }) {
         setMessage("Te enviamos un correo para confirmar tu cuenta.");
       }
     } catch {
+      setIsError(true);
       setMessage("No hay conexión con el servicio. Inténtalo de nuevo.");
     }
     setPending(false);
   }
 
   return (
-    <form onSubmit={onSubmit} className="flex flex-col gap-4">
-      {mode === "signup" && (
-        <Field label="Nombre completo">
-          <Input name="full_name" required minLength={2} maxLength={120} autoComplete="name" />
+    <div className="flex flex-col gap-5">
+      <div className="grid grid-cols-2 rounded-xl border border-sand bg-paper p-1">
+        <button
+          type="button"
+          onClick={() => {
+            setMode("login");
+            setMessage("");
+          }}
+          className={`min-h-11 cursor-pointer rounded-lg text-sm font-semibold transition-colors ${
+            mode === "login" ? "bg-white text-ink shadow-xs" : "text-stone hover:text-ink"
+          }`}
+        >
+          Ingresar
+        </button>
+        <button
+          type="button"
+          onClick={() => {
+            setMode("signup");
+            setMessage("");
+          }}
+          className={`min-h-11 cursor-pointer rounded-lg text-sm font-semibold transition-colors ${
+            mode === "signup" ? "bg-white text-ink shadow-xs" : "text-stone hover:text-ink"
+          }`}
+        >
+          Crear cuenta
+        </button>
+      </div>
+
+      <form onSubmit={onSubmit} className="flex flex-col gap-4">
+        {mode === "signup" && (
+          <Field label="Nombre completo">
+            <Input
+              name="full_name"
+              placeholder="Ej. Sofía Mendoza"
+              required
+              minLength={2}
+              maxLength={120}
+              autoComplete="name"
+            />
+          </Field>
+        )}
+        <Field label="Correo electrónico">
+          <Input name="email" type="email" placeholder="tu@inmobiliaria.com" required autoComplete="email" />
         </Field>
-      )}
-      <Field label="Correo">
-        <Input name="email" type="email" required autoComplete="email" />
-      </Field>
-      <Field label="Contraseña">
-        <Input
-          name="password"
-          type="password"
-          required
-          minLength={mode === "signup" ? 8 : undefined}
-          autoComplete={mode === "signup" ? "new-password" : "current-password"}
-        />
-      </Field>
-      <Button type="submit" disabled={pending}>
-        {mode === "login" ? "Ingresar" : "Crear cuenta"}
-      </Button>
-      <p role="status">{message}</p>
-      <button
-        type="button"
-        className="min-h-11 underline"
-        onClick={() => {
-          setMode(mode === "login" ? "signup" : "login");
-          setMessage("");
-        }}
-      >
-        {mode === "login" ? "No tengo cuenta" : "Ya tengo cuenta"}
-      </button>
-    </form>
+        <Field label="Contraseña" hint={mode === "signup" ? "Mínimo 8 caracteres." : undefined}>
+          <Input
+            name="password"
+            type="password"
+            required
+            minLength={mode === "signup" ? 8 : undefined}
+            autoComplete={mode === "signup" ? "new-password" : "current-password"}
+          />
+        </Field>
+
+        <Button type="submit" disabled={pending} className="mt-1 w-full">
+          {pending ? "Procesando..." : mode === "login" ? "Ingresar a mi panel" : "Crear cuenta gratis"}
+        </Button>
+
+        {message && (
+          <p
+            role={isError ? "alert" : "status"}
+            className={`rounded-xl px-3.5 py-2.5 text-sm ${
+              isError
+                ? "border border-clay/30 bg-clay/5 text-clay"
+                : "border border-emerald/25 bg-emerald-soft text-emerald"
+            }`}
+          >
+            {message}
+          </p>
+        )}
+      </form>
+    </div>
   );
 }

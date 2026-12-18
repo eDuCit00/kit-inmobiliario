@@ -1,21 +1,64 @@
 import type { ComponentProps, ReactNode } from "react";
 
-// Controles mínimos de la Fase 1. Antigravity puede reemplazarlos.
-const control = "min-h-11 w-full border border-stone bg-white px-3 py-2";
+const control =
+  "min-h-11 w-full rounded-xl border border-sand bg-white px-3.5 py-2.5 text-sm text-ink placeholder:text-stone/70 transition-colors focus:border-emerald focus:outline-none focus:ring-2 focus:ring-emerald/15 disabled:cursor-not-allowed disabled:opacity-60";
 
-export function Field({ label, hint, children }: { label: string; hint?: string; children: ReactNode }) {
+export function Field({
+  label,
+  hint,
+  error,
+  children,
+}: {
+  label: string;
+  hint?: string;
+  error?: string;
+  children: ReactNode;
+}) {
   return (
-    <label className="flex flex-col gap-1">
-      <span className="text-sm">{label}</span>
+    <label className="flex flex-col gap-1.5">
+      <span className="text-sm font-medium text-ink">{label}</span>
       {children}
-      {hint && <span className="text-xs text-stone">{hint}</span>}
+      {error ? (
+        <span className="text-xs font-medium text-clay" role="alert">
+          {error}
+        </span>
+      ) : (
+        hint && <span className="text-xs text-stone">{hint}</span>
+      )}
     </label>
   );
 }
 
-export const Input = (props: ComponentProps<"input">) => <input className={control} {...props} />;
-export const Select = (props: ComponentProps<"select">) => <select className={control} {...props} />;
-export const Textarea = (props: ComponentProps<"textarea">) => <textarea className={control} rows={4} {...props} />;
-export const Button = (props: ComponentProps<"button">) => (
-  <button className="min-h-11 bg-ink px-4 py-2 text-paper disabled:opacity-50" {...props} />
-);
+export function Input({ className = "", ...props }: ComponentProps<"input">) {
+  return <input className={`${control} ${className}`} {...props} />;
+}
+
+export function Select({ className = "", ...props }: ComponentProps<"select">) {
+  return <select className={`${control} ${className}`} {...props} />;
+}
+
+export function Textarea({ className = "", rows = 4, ...props }: ComponentProps<"textarea">) {
+  return <textarea className={`${control} resize-y ${className}`} rows={rows} {...props} />;
+}
+
+type ButtonVariant = "primary" | "secondary" | "ghost" | "danger";
+
+const VARIANTS: Record<ButtonVariant, string> = {
+  primary: "bg-emerald text-white hover:bg-emerald-dark border border-emerald",
+  secondary: "bg-white text-ink hover:bg-paper border border-sand",
+  ghost: "bg-transparent text-ink hover:bg-sand/40 border border-transparent",
+  danger: "bg-clay text-white hover:bg-clay/90 border border-clay",
+};
+
+export function Button({
+  variant = "primary",
+  className = "",
+  ...props
+}: ComponentProps<"button"> & { variant?: ButtonVariant }) {
+  return (
+    <button
+      className={`inline-flex min-h-11 cursor-pointer items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-sm font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald/40 disabled:cursor-not-allowed disabled:opacity-50 ${VARIANTS[variant]} ${className}`}
+      {...props}
+    />
+  );
+}

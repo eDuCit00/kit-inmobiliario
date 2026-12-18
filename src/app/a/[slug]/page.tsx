@@ -1,8 +1,10 @@
+import { MessageCircle } from "lucide-react";
 import type { Metadata } from "next";
-import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { PropertySummary } from "@/components/property-summary";
+import { CatalogShareButton, CatalogView } from "@/components/catalog-view";
+import { AgentAvatar } from "@/components/ui";
+import { whatsappLink } from "@/lib/format";
 import { getPublicCatalog } from "@/lib/server/public";
 
 export const dynamic = "force-dynamic";
@@ -15,7 +17,13 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { agent, properties } = catalog;
   const title = `Propiedades de ${agent.full_name}`;
   const cover = properties[0]?.photos[0];
-  return { title, openGraph: { title, ...(cover && { images: [cover] }) } };
+  return {
+    title,
+    description: agent.agency_name
+      ? `Catálogo inmobiliario de ${agent.full_name} · ${agent.agency_name}`
+      : `Catálogo inmobiliario de ${agent.full_name}`,
+    openGraph: { title, ...(cover && { images: [cover] }) },
+  };
 }
 
 export default async function CatalogPage({ params }: Props) {
@@ -23,26 +31,62 @@ export default async function CatalogPage({ params }: Props) {
   if (!catalog) notFound();
   const { agent, properties } = catalog;
 
+  const contact = whatsappLink(
+    agent.whatsapp_number,
+    `Hola ${agent.full_name}, vi tu catálogo inmobiliario y me gustaría hacer una consulta.`,
+  );
+
   return (
-    <>
-      <h1 className="text-2xl font-semibold">{agent.full_name}</h1>
-      {agent.agency_name && <p>{agent.agency_name}</p>}
-      {properties.length === 0 && <p>No hay propiedades disponibles por ahora.</p>}
-      {properties.map((property) => (
-        <Link key={property.id} href={`/p/${property.slug}`} className="flex flex-col gap-1">
-          {property.photos[0] && (
-            <Image
-              src={property.photos[0]}
-              alt=""
-              width={1600}
-              height={1067}
-              sizes="(max-width: 576px) 100vw, 576px"
-            />
-          )}
-          <PropertySummary property={property} />
-          <span>{property.title}</span>
+    <div className="flex min-h-dvh flex-col bg-paper text-ink">
+      {/* Link-in-bio editorial header */}
+      <header className="border-b border-sand bg-white">
+        <div className="mx-auto max-w-6xl px-4 py-8 sm:px-6 sm:py-10">
+          <div className="flex flex-col items-center text-center sm:flex-row sm:items-center sm:justify-between sm:text-left">
+            <div className="flex flex-col items-center gap-4 sm:flex-row">
+              <AgentAvatar name={agent.full_name} avatarUrl={agent.avatar_url} size="lg" />
+              <div>
+                <p className="text-xs font-semibold tracking-widest text-emerald uppercase">Catálogo inmobiliario</p>
+                <h1 className="mt-1 font-serif text-3xl font-semibold text-ink sm:text-4xl">{agent.full_name}</h1>
+                <div className="mt-1.5 flex flex-wrap items-center justify-center gap-2 text-sm text-stone sm:justify-start">
+                  {agent.agency_name && <span>{agent.agency_name}</span>}
+                  {agent.agency_name && <span aria-hidden="true">·</span>}
+                  <span className="font-medium text-ink tabular-nums">
+                    {properties.length} {properties.length === 1 ? "propiedad activa" : "propiedades activas"}
+                  </span>
+                </div>
+              </div>
+            </div>
+
+            <div className="mt-6 flex w-full flex-col gap-2.5 sm:mt-0 sm:w-auto sm:flex-row">
+              {contact && (
+                <a
+                  href={contact}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-emerald px-5 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-emerald-dark sm:w-auto"
+                >
+                  <MessageCircle className="h-4 w-4 shrink-0" aria-hidden="true" />
+                  Escribir por WhatsApp
+                </a>
+              )}
+              <CatalogShareButton slug={agent.slug} />
+            </div>
+          </div>
+        </div>
+      </header>
+
+      <main className="flex-1">
+        <CatalogView properties={properties} />
+      </main>
+
+      <footer className="border-t border-sand/80 bg-paper py-6 text-center">
+        <Link
+          href="/"
+          className="inline-flex min-h-11 items-center gap-1.5 text-xs font-medium text-stone hover:text-emerald"
+        >
+          <span>Catálogo creado con Kit Inmobiliario</span>
         </Link>
-      ))}
-    </>
+      </footer>
+    </div>
   );
 }

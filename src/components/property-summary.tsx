@@ -1,20 +1,18 @@
 import { formatPrice } from "@/lib/format";
 import type { Property } from "@/lib/schemas";
+import { OPERATION_LABELS, PROPERTY_TYPE_LABELS, PropertySpecs } from "./ui";
 
 export function PropertySummary({ property }: { property: Property }) {
-  const facts = [
-    property.area_m2 !== null && `${property.area_m2} m²`,
-    property.bedrooms !== null && `${property.bedrooms} dorm.`,
-    property.bathrooms !== null && `${property.bathrooms} baños`,
-  ].filter(Boolean);
   return (
-    <>
-      <p className="text-2xl font-semibold">
+    <div className="flex flex-col gap-1.5">
+      <p className="text-2xl font-bold tracking-tight text-ink tabular-nums">
         {formatPrice(property)}
-        {property.operation === "alquiler" && " al mes"}
+        {property.operation === "alquiler" && <span className="text-sm font-medium text-stone"> / mes</span>}
       </p>
-      <p className="text-lg">{property.district}</p>
-      <p className="text-stone">{[`${property.property_type} en ${property.operation}`, ...facts].join(" · ")}</p>
-    </>
+      <p className="text-sm font-medium text-emerald">
+        {property.district} · {PROPERTY_TYPE_LABELS[property.property_type]} en {OPERATION_LABELS[property.operation].toLowerCase()}
+      </p>
+      <PropertySpecs property={property} />
+    </div>
   );
 }

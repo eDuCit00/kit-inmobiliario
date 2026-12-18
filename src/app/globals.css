@@ -1,15 +1,30 @@
 @import "tailwindcss";
 
-/* Tokens de la guía visual (SPEC.md, sección 7). La Fase 2 los puede afinar. */
 @theme {
-  --color-paper: #faf7f2;
-  --color-sand: #ebe4d8;
-  --color-stone: #6f675c;
-  --color-ink: #211d18;
+  --color-paper: #faf8f5;
+  --color-sand: #e8e1d5;
+  --color-stone: #645d54;
+  --color-ink: #1a1816;
   --color-clay: #a4472a;
+  --color-emerald: #0f3d3e;
+  --color-emerald-dark: #0a2c2d;
+  --color-emerald-soft: #edf3f2;
+  --font-serif: var(--font-fraunces), Georgia, "Times New Roman", serif;
+  --font-sans: var(--font-jakarta), system-ui, -apple-system, sans-serif;
 }
 
+html,
 body {
+  overflow-x: clip;
   background: var(--color-paper);
   color: var(--color-ink);
+}
+
+.no-scrollbar {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
 }

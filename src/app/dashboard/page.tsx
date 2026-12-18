@@ -1,11 +1,11 @@
+import { Sparkles } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
-import { PropertySummary } from "@/components/property-summary";
 import { getOwnAgent } from "@/lib/server/agents";
 import { requirePageSession } from "@/lib/server/auth";
+import { DashboardClient } from "./dashboard-client";
 import { LogoutButton } from "./logout-button";
 import { ProfileForm } from "./profile-form";
-import { StatusButton } from "./status-button";
 
 export const metadata: Metadata = { title: "Panel" };
 
@@ -14,41 +14,56 @@ export default async function DashboardPage() {
   const [agent, properties] = await Promise.all([getOwnAgent(session), session.repo.listProperties()]);
 
   return (
-    <>
-      <h1 className="text-2xl font-semibold">Hola, {agent.full_name || "agente"}</h1>
-      {session.demo && <p>Modo demo: los cambios se pierden al reiniciar el servidor.</p>}
-      <nav className="flex flex-wrap gap-4 underline">
-        <Link href="/dashboard/nueva">Nueva propiedad</Link>
-        <Link href={`/a/${agent.slug}`}>Ver mi catálogo</Link>
-      </nav>
-
-      <section className="flex flex-col gap-4">
-        <h2 className="text-xl font-semibold">Mis propiedades</h2>
-        {properties.length === 0 && <p>Aún no tienes propiedades.</p>}
-        {properties.map((property) => (
-          <article key={property.id} className="flex flex-col gap-1 border-t border-sand pt-4">
-            <PropertySummary property={property} />
-            <p>{property.title}</p>
-            <div className="flex flex-wrap items-center gap-4">
-              {property.status === "active" && (
-                <Link className="underline" href={`/p/${property.slug}`}>
-                  Ver ficha
-                </Link>
-              )}
-              <Link className="underline" href={`/dashboard/propiedad/${property.id}/flyers`}>
-                Flyers
-              </Link>
-              <StatusButton id={property.id} status={property.status} />
+    <div className="min-h-dvh bg-paper text-ink">
+      <header className="border-b border-sand bg-white">
+        <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3 px-4 py-4 sm:px-6">
+          <div className="flex items-center gap-3">
+            <Link
+              href="/"
+              className="flex h-9 w-9 items-center justify-center rounded-xl bg-emerald font-serif text-base font-semibold text-white"
+            >
+              K
+            </Link>
+            <div>
+              <p className="text-xs font-semibold tracking-wider text-emerald uppercase">Panel de agente</p>
+              <h1 className="font-serif text-xl font-semibold text-ink sm:text-2xl">
+                Hola, {agent.full_name || "agente"}
+              </h1>
             </div>
-          </article>
-        ))}
-      </section>
+          </div>
 
-      <section className="flex flex-col gap-4">
-        <h2 className="text-xl font-semibold">Mi perfil</h2>
-        <ProfileForm agent={agent} />
-      </section>
-      {!session.demo && <LogoutButton />}
-    </>
+          <div className="flex items-center gap-2">
+            {!session.demo && <LogoutButton />}
+          </div>
+        </div>
+      </header>
+
+      <main className="mx-auto max-w-6xl px-4 py-6 sm:px-6 sm:py-8">
+        {session.demo && (
+          <div className="mb-6 flex items-start gap-3 rounded-2xl border border-emerald/25 bg-emerald-soft/70 px-4 py-3.5 text-sm text-ink">
+            <Sparkles className="mt-0.5 h-4 w-4 shrink-0 text-emerald" aria-hidden="true" />
+            <p>
+              <strong className="font-semibold">Modo demo activo:</strong> estás viendo la cuenta de ejemplo de{" "}
+              <span className="font-medium">{agent.full_name}</span>. Los cambios se guardan en memoria y se reinician
+              al reiniciar el servidor.
+            </p>
+          </div>
+        )}
+
+        <DashboardClient agent={agent} properties={properties} />
+
+        {/* Profile section */}
+        <section className="mt-10 rounded-3xl border border-sand bg-white p-5 sm:p-7">
+          <div className="mb-5">
+            <p className="text-xs font-semibold tracking-widest text-emerald uppercase">Tu perfil público</p>
+            <h2 className="mt-1 font-serif text-2xl font-semibold text-ink">Datos de contacto y foto</h2>
+            <p className="mt-1 text-sm text-stone">
+              Estos datos aparecen en tus fichas web, tu catálogo personal y tus flyers descargables.
+            </p>
+          </div>
+          <ProfileForm agent={agent} />
+        </section>
+      </main>
+    </div>
   );
 }

@@ -1,6 +1,6 @@
 # HANDOFF.md
 
-**Estado (17-12-2026):** Fase 1 terminada. Sigue la Fase 2 (UI y flyers) a cargo de Antigravity. El contrato está en `SPEC.md`.
+**Estado (17-12-2026):** Fase 1 (backend/datos) y Fase 2 (UI editorial mobile-first + generador de flyers PNG en navegador) terminadas y verificadas. El contrato está en `SPEC.md`.
 
 ## Empezar
 ```bash
@@ -28,12 +28,21 @@ La cuenta demo ya tiene sus 2 activas: crear otra devuelve `PLAN_LIMIT_REACHED`.
 - **Navegador:** `compressImage`, `uploadPhotos`, `apiFetch` en `src/lib/client/`.
 - **Páginas mínimas conectadas a datos:** todas las de `SPEC.md` §4. Su aspecto es provisional.
 
-## Para Antigravity (Fase 2)
-1. Ficha `/p/[slug]` y catálogo `/a/[slug]`.
-2. Dashboard, perfil (con avatar) y alta de propiedad.
-3. Pantallas sin hacer, con la API ya lista: **editar** y **borrar** propiedad, reordenar fotos, y **generar, editar y copiar** los textos de IA.
-4. Flyers en `/dashboard/propiedad/[id]/flyers` con `html-to-image` (sin instalar). Hoy es un marcador.
-5. Páginas 404 y de error, y recuperación de contraseña.
+## Construido (Fase 2 — UI y Flyers)
+- **Sistema visual editorial:** paleta alabastro cálido (`#FAF8F5`), superficies blancas, divisores arena (`#E8E1D5`) y acento verde esmeralda oscuro (`#0F3D3E`), tipografía `Fraunces` + `Plus Jakarta Sans` (`tabular-nums`), objetivos táctiles ≥44px.
+- **Landing page (`/`):** titular enfocado en agentes LATAM, bloque visual "Antes vs. Después", acceso directo a la ficha demo (`/p/depa-miraflores-2d-a4f1`) y catálogo demo (`/a/sofia-mendoza`), y CTA a cuenta gratis (2 propiedades activas).
+- **Ficha pública (`/p/[slug]`):** galería táctil deslizable con indicador `1 / N` y lightbox fullscreen, jerarquía precio/distrito/specs, descripción (`ai_copy.portal ?? description_raw`), ubicación referencial por distrito (sin APIs de mapas), tarjeta del agente con enlace a `/a/[slug]`, botón flotante fijo en móvil **"Consultar por WhatsApp"** con mensaje prellenado (título, precio y URL) y pie de página discreto *"Ficha creada en 30s"* (Opción A: visible en fichas públicas sin modificar `PublicAgent` ni SQL).
+- **Catálogo personal (`/a/[slug]`):** encabezado link-in-bio con avatar/monograma, WhatsApp directo, botón copiar enlace y filtros rápidos (`Todas`, `Venta`, `Alquiler`).
+- **Dashboard y creación en 2 pasos (`/dashboard`, `/dashboard/nueva`, `/dashboard/propiedad/[id]/editar`):** contador de uso del plan (`X de 2 propiedades activas en Plan Gratis`), acciones rápidas (copiar link, ver ficha, flyers, editar, marcar vendida/reactivar, eliminar), modal limpio ante `PLAN_LIMIT_REACHED`, perfil con subida de avatar, y flujo móvil en 2 pasos (Paso 1 fotos WebP + datos con `description_raw` etiquetado como *"Descripción adicional (visible al público)"*; Paso 2 generación automática `/api/generate-copy` con 3 pestañas `WhatsApp`, `Portales`, `Guion TikTok` y copiado en 1 clic).
+- **Generador de Flyers PNG (`/dashboard/propiedad/[id]/flyers`):** 100% en navegador con `html-to-image` (`toPng`) cargando imágenes vía `next/image` (mismo origen, sin errores CORS). Formatos **Post 4:5 (1080×1350)** y **Story / TikTok 9:16 (1080×1920)**, 3 plantillas (**Portada Impacto**, **Mosaico 3 Fotos**, **Ficha Resumen**), selector de foto principal y descarga PNG en 1 clic.
+- **Pantallas de soporte:** `/login` estilizado, `not-found.tsx` y `error.tsx`.
+
+## Verificado (Fase 2)
+- `npx tsc --noEmit`, `npm run lint`, `npm test` (33/33) y `npm run build` en verde.
+- Verificación en navegador integrado en **móvil (`390×844`)** y **escritorio (`1280×800`)** sobre `/`, `/p/depa-miraflores-2d-a4f1`, `/a/sofia-mendoza`, `/dashboard`, `/dashboard/nueva` (modal `PLAN_LIMIT_REACHED` y alta completa en 2 pasos) y `/dashboard/propiedad/22222222-2222-4222-8222-222222222222/flyers`:
+  - Sin scroll horizontal en ninguna ruta ni resolución.
+  - Botón flotante de WhatsApp con margen libre sobre el pie de página en `390×844`.
+  - Descarga PNG en alta resolución (`1080×1350` / `1080×1920`) completada sin errores en consola.
 
 ## Configurar servicios reales
 1. **Supabase:** crea un proyecto nuevo. Ejecuta `001_init.sql` en el SQL Editor. En Authentication > URL Configuration, pon la URL del sitio y añade `http://localhost:3000/auth/callback` y la de producción a las redirecciones. `seed.sql` es **solo para desarrollo**: crea un usuario con contraseña conocida.

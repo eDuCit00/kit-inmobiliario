@@ -1,3 +1,4 @@
+import { ArrowLeft, ArrowRight, Sparkles } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { safeNext } from "@/lib/safe-next";
@@ -13,21 +14,67 @@ export default async function LoginPage({ searchParams }: Props) {
   const backend = getBackend();
 
   return (
-    <>
-      <h1 className="text-2xl font-semibold">Ingresar</h1>
-      {error === "confirm" && (
-        <p role="alert">No pudimos abrir tu sesión con ese enlace. Si ya confirmaste tu correo, ingresa aquí.</p>
-      )}
-      {backend.kind === "supabase" && <LoginForm next={safeNext(typeof next === "string" ? next : null)} />}
-      {backend.kind === "missing" && <p role="alert">El servicio no está configurado.</p>}
-      {backend.kind === "demo" && (
-        <p>
-          Modo demo: no necesitas cuenta.{" "}
-          <Link className="underline" href="/dashboard">
-            Ir al panel
-          </Link>
-        </p>
-      )}
-    </>
+    <div className="flex min-h-dvh flex-col bg-paper">
+      <header className="mx-auto flex w-full max-w-5xl items-center justify-between px-4 py-5 sm:px-6">
+        <Link
+          href="/"
+          className="inline-flex min-h-11 items-center gap-2 text-sm font-medium text-stone hover:text-ink"
+        >
+          <ArrowLeft className="h-4 w-4" aria-hidden="true" />
+          Volver al inicio
+        </Link>
+        <span className="font-serif text-lg font-semibold text-emerald">Kit Inmobiliario</span>
+      </header>
+
+      <main className="mx-auto flex w-full max-w-md flex-1 flex-col justify-center px-4 pb-16 sm:px-6">
+        <div className="rounded-3xl border border-sand bg-white p-6 sm:p-8">
+          <div className="mb-6">
+            <p className="text-xs font-semibold tracking-widest text-emerald uppercase">Cuenta de agente</p>
+            <h1 className="mt-1.5 font-serif text-3xl font-semibold text-ink">Tu kit de ventas listo en segundos</h1>
+            <p className="mt-2 text-sm text-stone">
+              Empieza gratis con hasta 2 propiedades activas. Sin tarjeta de crédito.
+            </p>
+          </div>
+
+          {error === "confirm" && (
+            <p
+              role="alert"
+              className="mb-4 rounded-xl border border-clay/30 bg-clay/5 px-4 py-3 text-sm text-clay"
+            >
+              No pudimos abrir tu sesión con ese enlace. Si ya confirmaste tu correo, ingresa aquí.
+            </p>
+          )}
+
+          {backend.kind === "supabase" && <LoginForm next={safeNext(typeof next === "string" ? next : null)} />}
+
+          {backend.kind === "missing" && (
+            <p role="alert" className="rounded-xl border border-clay/30 bg-clay/5 px-4 py-3 text-sm text-clay">
+              El servicio no está configurado.
+            </p>
+          )}
+
+          {backend.kind === "demo" && (
+            <div className="flex flex-col gap-4 rounded-2xl border border-emerald/20 bg-emerald-soft/60 p-5">
+              <div className="flex items-start gap-3">
+                <Sparkles className="mt-0.5 h-5 w-5 shrink-0 text-emerald" aria-hidden="true" />
+                <div>
+                  <p className="text-sm font-semibold text-ink">Modo demo activo</p>
+                  <p className="mt-1 text-sm text-stone">
+                    No necesitas crear cuenta para probar el panel, las fichas públicas, los textos IA y los flyers.
+                  </p>
+                </div>
+              </div>
+              <Link
+                href="/dashboard"
+                className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-emerald px-4 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-emerald-dark"
+              >
+                Entrar al panel demo
+                <ArrowRight className="h-4 w-4" aria-hidden="true" />
+              </Link>
+            </div>
+          )}
+        </div>
+      </main>
+    </div>
   );
 }
