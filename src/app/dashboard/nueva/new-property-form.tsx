@@ -235,12 +235,12 @@ export function NewPropertyForm() {
       <div className="mb-6 grid grid-cols-2 gap-3">
         <div
           className={`flex items-center gap-3 rounded-2xl border p-3.5 ${
-            step === 1 ? "border-emerald bg-white" : "border-sand bg-emerald-soft/60"
+            step === 1 ? "border-emerald bg-surface" : "border-sand bg-emerald-soft/60"
           }`}
         >
           <span
             className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-xs font-bold ${
-              step === 1 ? "bg-emerald text-white" : "bg-emerald text-white"
+              step === 1 ? "bg-accent text-on-accent" : "bg-accent text-on-accent"
             }`}
           >
             {step === 2 ? <Check className="h-4 w-4" /> : "1"}
@@ -253,12 +253,12 @@ export function NewPropertyForm() {
 
         <div
           className={`flex items-center gap-3 rounded-2xl border p-3.5 ${
-            step === 2 ? "border-emerald bg-white" : "border-sand bg-white/60"
+            step === 2 ? "border-emerald bg-surface" : "border-sand bg-surface/60"
           }`}
         >
           <span
             className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-xs font-bold ${
-              step === 2 ? "bg-emerald text-white" : "bg-sand text-stone"
+              step === 2 ? "bg-accent text-on-accent" : "bg-sand text-stone"
             }`}
           >
             2
@@ -271,7 +271,7 @@ export function NewPropertyForm() {
       </div>
 
       {step === 1 ? (
-        <form id="new-property-form" onSubmit={onSubmit} className="flex flex-col gap-6 rounded-3xl border border-sand bg-white p-5 sm:p-7">
+        <form id="new-property-form" onSubmit={onSubmit} className="flex flex-col gap-6 rounded-3xl border border-sand bg-surface p-5 sm:p-7">
           <div>
             <h1 className="font-serif text-2xl font-semibold text-ink sm:text-3xl">
               Sube tus fotos y datos clave
@@ -320,7 +320,7 @@ export function NewPropertyForm() {
                       className="object-cover"
                     />
                     {index === 0 && (
-                      <span className="absolute top-1.5 left-1.5 rounded-full bg-emerald px-2 py-0.5 text-[10px] font-semibold text-white">
+                      <span className="absolute top-1.5 left-1.5 rounded-full bg-accent px-2 py-0.5 text-[10px] font-semibold text-on-accent">
                         Portada
                       </span>
                     )}
@@ -328,7 +328,7 @@ export function NewPropertyForm() {
                       type="button"
                       onClick={() => removePhoto(item.id)}
                       aria-label={`Quitar foto ${index + 1}`}
-                      className="absolute top-1.5 right-1.5 inline-flex h-7 w-7 cursor-pointer items-center justify-center rounded-full bg-ink/75 text-white hover:bg-clay"
+                      className="absolute top-1.5 right-1.5 inline-flex h-7 w-7 cursor-pointer items-center justify-center rounded-full bg-scrim/75 text-on-accent hover:bg-danger"
                     >
                       <X className="h-3.5 w-3.5" />
                     </button>
@@ -338,7 +338,7 @@ export function NewPropertyForm() {
                         disabled={index === 0}
                         onClick={() => movePhoto(index, -1)}
                         aria-label="Mover a la izquierda"
-                        className="inline-flex h-7 w-7 cursor-pointer items-center justify-center rounded-full bg-white/90 text-ink disabled:opacity-30"
+                        className="inline-flex h-7 w-7 cursor-pointer items-center justify-center rounded-full bg-surface/90 text-ink disabled:opacity-30"
                       >
                         <ArrowLeft className="h-3.5 w-3.5" />
                       </button>
@@ -347,7 +347,7 @@ export function NewPropertyForm() {
                         disabled={index === photos.length - 1}
                         onClick={() => movePhoto(index, 1)}
                         aria-label="Mover a la derecha"
-                        className="inline-flex h-7 w-7 cursor-pointer items-center justify-center rounded-full bg-white/90 text-ink disabled:opacity-30"
+                        className="inline-flex h-7 w-7 cursor-pointer items-center justify-center rounded-full bg-surface/90 text-ink disabled:opacity-30"
                       >
                         <ArrowRight className="h-3.5 w-3.5" />
                       </button>
@@ -389,7 +389,7 @@ export function NewPropertyForm() {
                     type="button"
                     onClick={() => setOperation(value)}
                     className={`min-h-11 cursor-pointer rounded-lg text-sm font-semibold transition-colors ${
-                      operation === value ? "bg-emerald text-white" : "text-stone hover:text-ink"
+                      operation === value ? "bg-accent text-on-accent" : "text-stone hover:text-ink"
                     }`}
                   >
                     {OPERATION_LABELS[value]}
@@ -420,7 +420,7 @@ export function NewPropertyForm() {
                     type="button"
                     onClick={() => setCurrency(value)}
                     className={`min-h-11 cursor-pointer rounded-lg text-sm font-semibold transition-colors ${
-                      currency === value ? "bg-emerald text-white" : "text-stone hover:text-ink"
+                      currency === value ? "bg-accent text-on-accent" : "text-stone hover:text-ink"
                     }`}
                   >
                     {value}
@@ -515,9 +515,9 @@ export function NewPropertyForm() {
         createdProperty && (
           <div className="flex flex-col gap-6">
             {/* Success & Share Link Card */}
-            <div className="rounded-3xl border border-emerald/25 bg-white p-5 sm:p-7">
+            <div className="rounded-3xl border border-emerald/25 bg-surface p-5 sm:p-7">
               <div className="flex items-start gap-3">
-                <span className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-emerald text-white">
+                <span className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-accent text-on-accent">
                   <Check className="h-5 w-5" aria-hidden="true" />
                 </span>
                 <div className="min-w-0 flex-1">
@@ -544,7 +544,7 @@ export function NewPropertyForm() {
                 </Link>
                 <Link
                   href={`/dashboard/propiedad/${createdProperty.id}/flyers`}
-                  className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-emerald bg-emerald-soft px-4 py-2.5 text-sm font-semibold text-emerald hover:bg-emerald hover:text-white"
+                  className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-accent bg-emerald-soft px-4 py-2.5 text-sm font-semibold text-emerald hover:bg-accent hover:text-on-accent"
                 >
                   <ImageIcon className="h-4 w-4" aria-hidden="true" />
                   Generar flyers
@@ -553,7 +553,7 @@ export function NewPropertyForm() {
             </div>
 
             {/* AI Copy Tabs */}
-            <div className="rounded-3xl border border-sand bg-white p-5 sm:p-7">
+            <div className="rounded-3xl border border-sand bg-surface p-5 sm:p-7">
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <div className="flex items-center gap-2">
                   <Sparkles className="h-5 w-5 text-emerald" aria-hidden="true" />
@@ -599,7 +599,7 @@ export function NewPropertyForm() {
                         aria-selected={activeTab === key}
                         onClick={() => setActiveTab(key)}
                         className={`min-h-11 cursor-pointer rounded-lg px-2 text-xs font-semibold transition-colors sm:text-sm ${
-                          activeTab === key ? "bg-emerald text-white" : "text-stone hover:text-ink"
+                          activeTab === key ? "bg-accent text-on-accent" : "text-stone hover:text-ink"
                         }`}
                       >
                         {label}

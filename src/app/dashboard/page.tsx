@@ -1,6 +1,7 @@
 import { Sparkles } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
+import { ThemeToggle } from "@/components/theme";
 import { getOwnAgent } from "@/lib/server/agents";
 import { requirePageSession } from "@/lib/server/auth";
 import { DashboardClient } from "./dashboard-client";
@@ -15,12 +16,12 @@ export default async function DashboardPage() {
 
   return (
     <div className="min-h-dvh bg-paper text-ink">
-      <header className="border-b border-sand bg-white">
+      <header className="border-b border-sand bg-surface">
         <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3 px-4 py-4 sm:px-6">
           <div className="flex items-center gap-3">
             <Link
               href="/"
-              className="flex h-9 w-9 items-center justify-center rounded-xl bg-emerald font-serif text-base font-semibold text-white"
+              className="flex h-9 w-9 items-center justify-center rounded-xl bg-accent font-serif text-base font-semibold text-on-accent"
             >
               K
             </Link>
@@ -33,6 +34,7 @@ export default async function DashboardPage() {
           </div>
 
           <div className="flex items-center gap-2">
+            <ThemeToggle />
             {!session.demo && <LogoutButton />}
           </div>
         </div>
@@ -53,7 +55,7 @@ export default async function DashboardPage() {
         <DashboardClient agent={agent} properties={properties} />
 
         {/* Profile section */}
-        <section className="mt-10 rounded-3xl border border-sand bg-white p-5 sm:p-7">
+        <section className="mt-10 rounded-3xl border border-sand bg-surface p-5 sm:p-7">
           <div className="mb-5">
             <p className="text-xs font-semibold tracking-widest text-emerald uppercase">Tu perfil público</p>
             <h2 className="mt-1 font-serif text-2xl font-semibold text-ink">Datos de contacto y foto</h2>

@@ -3,6 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
 import { Button, Field, Input } from "@/components/form";
+import { PasswordField } from "@/components/password-field";
 import { createClient } from "@/lib/supabase/client";
 
 const MESSAGES: Record<string, string> = {
@@ -13,35 +14,60 @@ const MESSAGES: Record<string, string> = {
   over_email_send_rate_limit: "Enviamos demasiados correos. Inténtalo en unos minutos.",
 };
 
+const MISMATCH = "Las contraseñas no coinciden.";
+
+type Mode = "login" | "signup";
+
 export function LoginForm({ next }: { next: string }) {
   const router = useRouter();
-  const [mode, setMode] = useState<"login" | "signup">("login");
+  const [mode, setMode] = useState<Mode>("login");
+  const [password, setPassword] = useState("");
+  const [confirm, setConfirm] = useState("");
+  const [confirmTouched, setConfirmTouched] = useState(false);
   const [pending, setPending] = useState(false);
   const [message, setMessage] = useState("");
   const [isError, setIsError] = useState(false);
 
+  const signup = mode === "signup";
+  const passwordsMatch = confirm !== "" && confirm === password;
+  // Avisa en cuanto la confirmación se desvía, sin marcar error mientras se escribe un inicio correcto.
+  const showMismatch =
+    signup &&
+    confirm !== "" &&
+    !passwordsMatch &&
+    (confirmTouched || confirm.length >= password.length || !password.startsWith(confirm));
+
+  function switchMode(nextMode: Mode) {
+    setMode(nextMode);
+    setConfirm("");
+    setConfirmTouched(false);
+    setMessage("");
+  }
+
   async function onSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (signup && !passwordsMatch) {
+      setConfirmTouched(true);
+      return;
+    }
     const form = new FormData(event.currentTarget);
     const email = String(form.get("email"));
-    const password = String(form.get("password"));
     setPending(true);
     setMessage("");
     setIsError(false);
 
     try {
       const { auth } = createClient();
-      const { data, error } =
-        mode === "login"
-          ? await auth.signInWithPassword({ email, password })
-          : await auth.signUp({
-              email,
-              password,
-              options: {
-                data: { full_name: String(form.get("full_name")).trim() },
-                emailRedirectTo: `${window.location.origin}/auth/callback`,
-              },
-            });
+      const { data, error } = signup
+        ? await auth.signUp({
+            email,
+            password,
+            options: {
+              data: { full_name: String(form.get("full_name")).trim() },
+              emailRedirectTo: `${window.location.origin}/auth/callback`,
+            },
+          })
+        : await auth.signInWithPassword({ email, password });
       if (error) {
         setIsError(true);
         setMessage(MESSAGES[error.code ?? ""] ?? "No pudimos completar la solicitud. Inténtalo de nuevo.");
@@ -64,24 +90,20 @@ export function LoginForm({ next }: { next: string }) {
       <div className="grid grid-cols-2 rounded-xl border border-sand bg-paper p-1">
         <button
           type="button"
-          onClick={() => {
-            setMode("login");
-            setMessage("");
-          }}
+          onClick={() => switchMode("login")}
+          aria-pressed={!signup}
           className={`min-h-11 cursor-pointer rounded-lg text-sm font-semibold transition-colors ${
-            mode === "login" ? "bg-white text-ink shadow-xs" : "text-stone hover:text-ink"
+            !signup ? "bg-surface text-ink shadow-xs" : "text-stone hover:text-ink"
           }`}
         >
           Ingresar
         </button>
         <button
           type="button"
-          onClick={() => {
-            setMode("signup");
-            setMessage("");
-          }}
+          onClick={() => switchMode("signup")}
+          aria-pressed={signup}
           className={`min-h-11 cursor-pointer rounded-lg text-sm font-semibold transition-colors ${
-            mode === "signup" ? "bg-white text-ink shadow-xs" : "text-stone hover:text-ink"
+            signup ? "bg-surface text-ink shadow-xs" : "text-stone hover:text-ink"
           }`}
         >
           Crear cuenta
@@ -89,7 +111,7 @@ export function LoginForm({ next }: { next: string }) {
       </div>
 
       <form onSubmit={onSubmit} className="flex flex-col gap-4">
-        {mode === "signup" && (
+        {signup && (
           <Field label="Nombre completo">
             <Input
               name="full_name"
@@ -104,18 +126,34 @@ export function LoginForm({ next }: { next: string }) {
         <Field label="Correo electrónico">
           <Input name="email" type="email" placeholder="tu@inmobiliaria.com" required autoComplete="email" />
         </Field>
-        <Field label="Contraseña" hint={mode === "signup" ? "Mínimo 8 caracteres." : undefined}>
-          <Input
-            name="password"
-            type="password"
+        <PasswordField
+          label="Contraseña"
+          name="password"
+          value={password}
+          onChange={(event) => setPassword(event.target.value)}
+          required
+          minLength={signup ? 8 : undefined}
+          autoComplete={signup ? "new-password" : "current-password"}
+          hint={signup ? "Mínimo 8 caracteres." : undefined}
+        />
+        {signup && (
+          <PasswordField
+            label="Confirmar contraseña"
+            toggleSubject="la confirmación de contraseña"
+            name="password_confirm"
+            value={confirm}
+            onChange={(event) => setConfirm(event.target.value)}
+            onBlur={() => setConfirmTouched(true)}
             required
-            minLength={mode === "signup" ? 8 : undefined}
-            autoComplete={mode === "signup" ? "new-password" : "current-password"}
+            autoComplete="new-password"
+            hint="Repite la contraseña para evitar errores al ingresar."
+            error={showMismatch ? MISMATCH : undefined}
+            success={passwordsMatch ? "Las contraseñas coinciden." : undefined}
           />
-        </Field>
+        )}
 
-        <Button type="submit" disabled={pending} className="mt-1 w-full">
-          {pending ? "Procesando..." : mode === "login" ? "Ingresar a mi panel" : "Crear cuenta gratis"}
+        <Button type="submit" disabled={pending || (signup && !passwordsMatch)} className="mt-1 w-full">
+          {pending ? "Procesando..." : signup ? "Crear cuenta gratis" : "Ingresar a mi panel"}
         </Button>
 
         {message && (

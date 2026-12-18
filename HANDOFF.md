@@ -1,6 +1,6 @@
 # HANDOFF.md
 
-**Estado (17-12-2026):** Fase 1 (backend/datos) y Fase 2 (UI editorial mobile-first + generador de flyers PNG en navegador) terminadas y verificadas. El contrato está en `SPEC.md`.
+**Estado (18-12-2026):** Fase 1 (backend/datos), Fase 2 (UI editorial mobile-first + generador de flyers PNG en navegador) y modo claro/oscuro terminados y verificados. El contrato está en `SPEC.md`.
 
 ## Empezar
 ```bash
@@ -44,6 +44,24 @@ La cuenta demo ya tiene sus 2 activas: crear otra devuelve `PLAN_LIMIT_REACHED`.
   - Botón flotante de WhatsApp con margen libre sobre el pie de página en `390×844`.
   - Descarga PNG en alta resolución (`1080×1350` / `1080×1920`) completada sin errores en consola.
 
+## Construido (18-12-2026 — Modo oscuro y pulido UX)
+- **Paleta "Esmeralda editorial" en claro y oscuro** (`src/app/globals.css`). Claro: la de siempre. Oscuro: fondo carbón cálido `#12110F`, tarjetas `#1C1A17`, bordes `#3A352E`, texto `#F3EFE8`, acento esmeralda claro `#7CC4B6` para texto e íconos y `#2E7D73` para botones con texto blanco. Contrastes medidos (WCAG): texto principal ≥15:1, secundario ≥6.7:1, botones 4.89:1, error 7.56:1.
+- **Tokens nuevos:** `surface` (sustituye a `bg-white`), `accent`/`accent-hover`/`on-accent` (rellenos), `danger`, `scrim` (velo fijo de modales, lightbox y etiquetas sobre fotos), `chat`/`chat-bubble` (ilustración de WhatsApp de la portada). `emerald` queda para texto, íconos, bordes e indicadores.
+- **Selector de tema** (`ThemeToggle`, `src/components/theme.tsx`) en la barra superior de portada, login, ficha, catálogo, panel, alta, edición y flyers. Botón de 44×44 con `aria-pressed`. Guarda en `localStorage` (`kit-theme`); sin preferencia guardada sigue a `prefers-color-scheme`, también en vivo, y sincroniza entre pestañas. Actualiza `<meta name="theme-color">`.
+- **Sin destello al recargar:** script bloqueante en `<head>` (patrón de la guía de Next 16 "Preventing flash before hydration") y `ThemeSync` que reaplica el tema tras el remontaje de Strict Mode en desarrollo.
+- **Flyers aislados:** el lienzo de `flyer-studio.tsx` usa solo tokens fijos `flyer-*` y `scheme-light`. Los controles del estudio sí siguen el tema.
+- **`/login`:** `PasswordField` (`src/components/password-field.tsx`) con botón de ojo `Eye`/`EyeOff` de 44×44 y nombre accesible ("Mostrar/Ocultar contraseña"). En "Crear cuenta", campo obligatorio "Confirmar contraseña" con su ojo: muestra "Las contraseñas no coinciden." en cuanto se desvía (no mientras se escribe un inicio correcto), marca `aria-invalid` y bloquea el envío; si coinciden, muestra "Las contraseñas coinciden." y habilita el botón.
+- **Pulido UX:** modal de límite del plan con foco inicial, cierre con Escape o clic fuera y foco devuelto al cerrar; lightbox con foco en "Cerrar"; campos con borde de error vía `aria-invalid`; cabecera de la portada en una línea a 390 px; motivo SVG de ubicación con `currentColor` (antes `#0f3d3e` fijo, invisible en oscuro); texto de la ilustración de WhatsApp con contraste AA en ambos modos.
+- **Corregido:** en `/p/[slug]` el tipo de inmueble salía vacío ("· Miraflores"): la página es un Server Component e importaba `PROPERTY_TYPE_LABELS` de `ui.tsx` (`"use client"`), que en el servidor llega como referencia de cliente. Las constantes viven ahora en `src/lib/labels.ts`. También el aviso de Next por `<Image fill>` sin padre posicionado en las miniaturas de la galería.
+
+## Verificado (18-12-2026)
+- `npx tsc --noEmit`, `npm run lint`, `npm test` (36/36) y `npm run build` en verde.
+- En Chrome, en claro y oscuro, a **390×844** y **1280×800** (iframes de tamaño exacto): `/`, `/p/depa-miraflores-2d-a4f1`, `/a/sofia-mendoza`, `/dashboard`, `/dashboard/nueva` (modal de límite) y flyers. Sin scroll horizontal; la barra de WhatsApp no tapa el pie.
+- Selector: alterna, persiste, respeta el tema del sistema sin preferencia guardada, sincroniza otra pestaña y no deja avisos de hidratación en consola. El HTML de producción trae el script de tema antes de `<body>`.
+- Flyers: el PNG generado por el botón de descarga es **idéntico píxel a píxel** en claro y oscuro (Portada Impacto 1080×1350 y Ficha Resumen 1080×1920).
+- `/login` (con Supabase real): contraseñas distintas → error y envío bloqueado; iguales → confirmación y botón habilitado; los ojos alternan cada campo por separado. **No se envió ningún registro** para no crear cuentas en el proyecto real.
+- Para probar el panel con `.env.local` presente: `NEXT_PUBLIC_SUPABASE_URL= NEXT_PUBLIC_SUPABASE_ANON_KEY= SUPABASE_SERVICE_ROLE_KEY= npx next dev` arranca en modo demo sin tocar el archivo.
+
 ## Configurar servicios reales
 1. **Supabase:** crea un proyecto nuevo. Ejecuta `001_init.sql` en el SQL Editor. En Authentication > URL Configuration, pon la URL del sitio y añade `http://localhost:3000/auth/callback` y la de producción a las redirecciones. `seed.sql` es **solo para desarrollo**: crea un usuario con contraseña conocida.
 2. **R2:** crea el bucket, conéctale un dominio público y un token con lectura y escritura solo sobre ese bucket. Agrega esta regla CORS con tus dominios:
@@ -80,3 +98,5 @@ Cada fallo deja una línea `[generate-copy]` en los logs de Vercel con el HTTP y
 - `AGENTS.md` lo genera `next dev`; conviene dejarlo en el repositorio.
 - TypeScript 6 y ESLint 9 están fijados a propósito: `eslint-config-next` aún no admite TypeScript 7.
 - Si ves un aviso de hidratación con `cz-shortcut-listen`, lo causa la extensión ColorZilla.
+- Sin JavaScript la interfaz queda en modo claro: el tema lo aplica el script de `<head>`.
+- `.agent/rules/antigravity-rules.md` ya tenía, sin confirmar en git, una sección "Reglas de UX Inmobiliaria y Tema" escrita fuera de esta sesión; no se tocó.

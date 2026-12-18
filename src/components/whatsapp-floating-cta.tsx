@@ -27,13 +27,13 @@ export function WhatsappFloatingCta({
 
   if (mode === "mobile-bar") {
     return (
-      <div className="fixed inset-x-0 bottom-0 z-40 border-t border-sand bg-white/95 px-4 py-3 backdrop-blur lg:hidden">
+      <div className="fixed inset-x-0 bottom-0 z-40 border-t border-sand bg-surface/95 px-4 py-3 backdrop-blur lg:hidden">
         {href ? (
           <a
             href={href}
             target="_blank"
             rel="noreferrer"
-            className="inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-emerald px-5 py-3 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-emerald-dark"
+            className="inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-accent px-5 py-3 text-sm font-semibold text-on-accent shadow-sm transition-colors hover:bg-accent-hover"
           >
             <MessageCircle className="h-5 w-5 shrink-0" aria-hidden="true" />
             Consultar por WhatsApp
@@ -41,7 +41,7 @@ export function WhatsappFloatingCta({
         ) : (
           <Link
             href={`/a/${agent.slug}`}
-            className="inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-emerald px-5 py-3 text-sm font-semibold text-white transition-colors hover:bg-emerald-dark"
+            className="inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-accent px-5 py-3 text-sm font-semibold text-on-accent transition-colors hover:bg-accent-hover"
           >
             Ver catálogo de {agent.full_name}
             <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
@@ -52,7 +52,7 @@ export function WhatsappFloatingCta({
   }
 
   return (
-    <aside className="sticky top-6 hidden rounded-3xl border border-sand bg-white p-6 lg:block">
+    <aside className="sticky top-6 hidden rounded-3xl border border-sand bg-surface p-6 lg:block">
       <p className="text-xs font-semibold tracking-widest text-emerald uppercase">Contacto directo</p>
       <p className="mt-2 text-3xl font-bold tracking-tight text-ink tabular-nums">
         {formatPrice(property)}
@@ -74,7 +74,7 @@ export function WhatsappFloatingCta({
             href={href}
             target="_blank"
             rel="noreferrer"
-            className="inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-emerald px-5 py-3 text-sm font-semibold text-white transition-colors hover:bg-emerald-dark"
+            className="inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-accent px-5 py-3 text-sm font-semibold text-on-accent transition-colors hover:bg-accent-hover"
           >
             <MessageCircle className="h-5 w-5 shrink-0" aria-hidden="true" />
             Consultar por WhatsApp
@@ -87,7 +87,7 @@ export function WhatsappFloatingCta({
 
         <Link
           href={`/a/${agent.slug}`}
-          className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl border border-sand bg-white px-4 py-2.5 text-sm font-semibold text-ink transition-colors hover:bg-paper"
+          className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl border border-sand bg-surface px-4 py-2.5 text-sm font-semibold text-ink transition-colors hover:bg-paper"
         >
           Ver catálogo completo
           <ArrowUpRight className="h-4 w-4 text-emerald" aria-hidden="true" />

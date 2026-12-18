@@ -14,6 +14,7 @@ import {
 } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
+import { ThemeToggle } from "@/components/theme";
 
 const DEMO_PHOTO = "https://images.unsplash.com/photo-1502672260266-1c1ef2d93688?auto=format&fit=crop&w=1200&q=80";
 
@@ -22,26 +23,29 @@ export default function HomePage() {
     <div className="min-h-dvh bg-paper text-ink">
       {/* Header */}
       <header className="sticky top-0 z-30 border-b border-sand/80 bg-paper/90 backdrop-blur">
-        <div className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 py-3.5 sm:px-6">
-          <Link href="/" className="flex items-center gap-2.5">
-            <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-emerald font-serif text-base font-semibold text-white">
+        <div className="mx-auto flex max-w-6xl items-center justify-between gap-2 px-4 py-3.5 sm:gap-3 sm:px-6">
+          <Link href="/" className="flex min-w-0 items-center gap-2 sm:gap-2.5">
+            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-accent font-serif text-base font-semibold text-on-accent">
               K
             </span>
-            <span className="font-serif text-lg font-semibold tracking-tight text-ink">Kit Inmobiliario</span>
+            <span className="truncate font-serif text-base font-semibold tracking-tight text-ink sm:text-lg">
+              Kit Inmobiliario
+            </span>
           </Link>
 
-          <nav className="flex items-center gap-2 sm:gap-3">
+          <nav className="flex shrink-0 items-center gap-2 sm:gap-3">
             <Link
               href="/p/depa-miraflores-2d-a4f1"
               className="hidden min-h-11 items-center rounded-xl px-3.5 text-sm font-medium text-stone transition-colors hover:bg-sand/40 hover:text-ink sm:inline-flex"
             >
               Ver ficha demo
             </Link>
+            <ThemeToggle />
             <Link
               href="/login"
-              className="inline-flex min-h-11 items-center justify-center rounded-xl bg-emerald px-4 text-sm font-semibold text-white transition-colors hover:bg-emerald-dark"
+              className="inline-flex min-h-11 items-center justify-center rounded-xl bg-accent px-3.5 text-sm font-semibold whitespace-nowrap text-on-accent transition-colors hover:bg-accent-hover sm:px-4"
             >
-              Crear cuenta gratis
+              Crear cuenta<span className="hidden sm:inline">&nbsp;gratis</span>
             </Link>
           </nav>
         </div>
@@ -68,14 +72,14 @@ export default function HomePage() {
             <div className="mt-8 flex flex-col items-stretch justify-center gap-3 sm:flex-row sm:items-center">
               <Link
                 href="/login"
-                className="inline-flex min-h-12 items-center justify-center gap-2 rounded-xl bg-emerald px-6 py-3 text-base font-semibold text-white transition-colors hover:bg-emerald-dark"
+                className="inline-flex min-h-12 items-center justify-center gap-2 rounded-xl bg-accent px-6 py-3 text-base font-semibold text-on-accent transition-colors hover:bg-accent-hover"
               >
                 Crear cuenta gratis
                 <ArrowRight className="h-4 w-4" aria-hidden="true" />
               </Link>
               <Link
                 href="/p/depa-miraflores-2d-a4f1"
-                className="inline-flex min-h-12 items-center justify-center gap-2 rounded-xl border border-sand bg-white px-6 py-3 text-base font-semibold text-ink transition-colors hover:border-emerald/40 hover:bg-paper"
+                className="inline-flex min-h-12 items-center justify-center gap-2 rounded-xl border border-sand bg-surface px-6 py-3 text-base font-semibold text-ink transition-colors hover:border-emerald/40 hover:bg-paper"
               >
                 Ver ficha demo
                 <ExternalLink className="h-4 w-4 text-emerald" aria-hidden="true" />
@@ -92,7 +96,7 @@ export default function HomePage() {
         </section>
 
         {/* Antes vs. Después */}
-        <section className="border-y border-sand bg-white py-14 sm:py-20">
+        <section className="border-y border-sand bg-surface py-14 sm:py-20">
           <div className="mx-auto max-w-6xl px-4 sm:px-6">
             <div className="mx-auto max-w-2xl text-center">
               <p className="text-xs font-semibold tracking-widest text-emerald uppercase">Antes vs. Después</p>
@@ -105,31 +109,31 @@ export default function HomePage() {
               {/* Antes */}
               <div className="flex flex-col rounded-3xl border border-sand bg-paper p-5 sm:p-7">
                 <div className="flex items-center justify-between">
-                  <span className="inline-flex items-center rounded-full border border-sand bg-white px-3 py-1 text-xs font-semibold tracking-wide text-stone uppercase">
+                  <span className="inline-flex items-center rounded-full border border-sand bg-surface px-3 py-1 text-xs font-semibold tracking-wide text-stone uppercase">
                     Antes · Envío tradicional
                   </span>
                   <span className="text-xs text-stone">6 mensajes sueltos</span>
                 </div>
 
-                <div className="mt-5 flex flex-1 flex-col justify-between gap-4 rounded-2xl border border-sand bg-[#f0ebe1] p-4 sm:p-5">
+                <div className="mt-5 flex flex-1 flex-col justify-between gap-4 rounded-2xl border border-sand bg-chat p-4 sm:p-5">
                   <div className="space-y-3">
-                    <div className="ml-auto max-w-[92%] rounded-2xl rounded-tr-sm bg-[#dcf8c6] p-3.5 text-xs leading-relaxed text-ink shadow-2xs sm:text-sm">
+                    <div className="ml-auto max-w-[92%] rounded-2xl rounded-tr-sm bg-chat-bubble p-3.5 text-xs leading-relaxed text-ink shadow-2xs sm:text-sm">
                       <p className="font-semibold">SE VENDE DEPA MIRAFLORES URGENTE!!!</p>
                       <p className="mt-1.5">
                         92m2 2 dorm 2 baños piso 5 con ascensor cochera deposito 245mil dolares negociable info al
                         inbox... te mando las fotos aparte
                       </p>
-                      <p className="mt-2 text-right text-[11px] text-stone">16:42 ✓✓</p>
+                      <p className="mt-2 text-right text-[11px] text-ink/75">16:42 ✓✓</p>
                     </div>
 
-                    <div className="ml-auto grid max-w-[85%] grid-cols-3 gap-1.5 rounded-2xl rounded-tr-sm bg-[#dcf8c6] p-2 shadow-2xs">
-                      <div className="flex aspect-square items-center justify-center rounded-lg bg-stone/15 text-[11px] font-medium text-stone">
+                    <div className="ml-auto grid max-w-[85%] grid-cols-3 gap-1.5 rounded-2xl rounded-tr-sm bg-chat-bubble p-2 shadow-2xs">
+                      <div className="flex aspect-square items-center justify-center rounded-lg bg-ink/10 text-[11px] font-medium text-ink">
                         IMG_4821
                       </div>
-                      <div className="flex aspect-square items-center justify-center rounded-lg bg-stone/15 text-[11px] font-medium text-stone">
+                      <div className="flex aspect-square items-center justify-center rounded-lg bg-ink/10 text-[11px] font-medium text-ink">
                         IMG_4822
                       </div>
-                      <div className="flex aspect-square items-center justify-center rounded-lg bg-stone/15 text-[11px] font-medium text-stone">
+                      <div className="flex aspect-square items-center justify-center rounded-lg bg-ink/10 text-[11px] font-medium text-ink">
                         +4 fotos
                       </div>
                     </div>
@@ -144,9 +148,9 @@ export default function HomePage() {
               </div>
 
               {/* Después */}
-              <div className="flex flex-col rounded-3xl border-2 border-emerald bg-white p-5 sm:p-7">
+              <div className="flex flex-col rounded-3xl border-2 border-emerald bg-surface p-5 sm:p-7">
                 <div className="flex items-center justify-between gap-2">
-                  <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald px-3 py-1 text-xs font-semibold tracking-wide text-white uppercase">
+                  <span className="inline-flex items-center gap-1.5 rounded-full bg-accent px-3 py-1 text-xs font-semibold tracking-wide text-on-accent uppercase">
                     <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
                     Después · Con Kit Inmobiliario
                   </span>
@@ -168,10 +172,10 @@ export default function HomePage() {
                       preload
                       className="object-cover"
                     />
-                    <span className="absolute top-3 left-3 rounded-full bg-emerald px-3 py-1 text-xs font-semibold text-white">
+                    <span className="absolute top-3 left-3 rounded-full bg-accent px-3 py-1 text-xs font-semibold text-on-accent">
                       VENTA
                     </span>
-                    <span className="absolute right-3 bottom-3 rounded-full bg-ink/75 px-2.5 py-1 text-xs font-medium text-white tabular-nums">
+                    <span className="absolute right-3 bottom-3 rounded-full bg-scrim/75 px-2.5 py-1 text-xs font-medium text-white tabular-nums">
                       1 / 3
                     </span>
                   </div>
@@ -245,7 +249,7 @@ export default function HomePage() {
                 desc: "Exporta flyers en PNG (Post 4:5 y Story 9:16) directo desde tu navegador y comparte tu catálogo personal.",
               },
             ].map(({ icon: Icon, step, title, desc }) => (
-              <div key={step} className="rounded-2xl border border-sand bg-white p-6">
+              <div key={step} className="rounded-2xl border border-sand bg-surface p-6">
                 <div className="flex items-center justify-between">
                   <span className="inline-flex h-11 w-11 items-center justify-center rounded-xl bg-emerald-soft text-emerald">
                     <Icon className="h-5 w-5" aria-hidden="true" />
@@ -261,14 +265,14 @@ export default function HomePage() {
 
         {/* Plan Gratis CTA */}
         <section className="mx-auto max-w-6xl px-4 pb-16 sm:px-6 sm:pb-24">
-          <div className="rounded-3xl bg-emerald px-6 py-10 text-white sm:px-10 sm:py-14">
+          <div className="rounded-3xl bg-accent px-6 py-10 text-on-accent sm:px-10 sm:py-14">
             <div className="grid grid-cols-1 items-center gap-8 lg:grid-cols-12">
               <div className="lg:col-span-7">
-                <p className="text-xs font-semibold tracking-widest text-white/75 uppercase">Empieza hoy gratis</p>
+                <p className="text-xs font-semibold tracking-widest text-on-accent/75 uppercase">Empieza hoy gratis</p>
                 <h2 className="mt-2 font-serif text-3xl font-semibold sm:text-4xl">
                   Publica tus primeras 2 propiedades sin pagar nada
                 </h2>
-                <ul className="mt-5 grid grid-cols-1 gap-2.5 text-sm text-white/90 sm:grid-cols-2">
+                <ul className="mt-5 grid grid-cols-1 gap-2.5 text-sm text-on-accent/90 sm:grid-cols-2">
                   {[
                     "Hasta 2 propiedades activas gratis",
                     "Catálogo personal para Instagram y WhatsApp",
@@ -276,7 +280,7 @@ export default function HomePage() {
                     "Generador de flyers PNG 4:5 y 9:16",
                   ].map((item) => (
                     <li key={item} className="inline-flex items-center gap-2">
-                      <Check className="h-4 w-4 shrink-0 text-white" aria-hidden="true" />
+                      <Check className="h-4 w-4 shrink-0 text-on-accent" aria-hidden="true" />
                       <span>{item}</span>
                     </li>
                   ))}
@@ -286,14 +290,14 @@ export default function HomePage() {
               <div className="flex flex-col gap-3 lg:col-span-5 lg:items-end">
                 <Link
                   href="/login"
-                  className="inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-white px-6 py-3 text-base font-semibold text-emerald transition-colors hover:bg-paper sm:w-auto"
+                  className="inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-surface px-6 py-3 text-base font-semibold text-emerald transition-colors hover:bg-paper sm:w-auto"
                 >
                   Crear cuenta gratis
                   <ArrowRight className="h-4 w-4" aria-hidden="true" />
                 </Link>
                 <Link
                   href="/p/depa-miraflores-2d-a4f1"
-                  className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl border border-white/25 px-6 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-white/10 sm:w-auto"
+                  className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl border border-on-accent/25 px-6 py-2.5 text-sm font-semibold text-on-accent transition-colors hover:bg-on-accent/10 sm:w-auto"
                 >
                   Ver ficha demo primero
                 </Link>

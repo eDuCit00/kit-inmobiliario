@@ -83,7 +83,7 @@ export function PropertyGallery({ photos, title }: { photos: string[]; title: st
         </div>
 
         {/* Position indicator */}
-        <div className="pointer-events-none absolute top-3.5 right-3.5 inline-flex items-center gap-1.5 rounded-full bg-ink/75 px-3 py-1 text-xs font-semibold text-white tabular-nums backdrop-blur-xs">
+        <div className="pointer-events-none absolute top-3.5 right-3.5 inline-flex items-center gap-1.5 rounded-full bg-scrim/75 px-3 py-1 text-xs font-semibold text-white tabular-nums backdrop-blur-xs">
           <span>
             {activeIndex + 1} / {count}
           </span>
@@ -93,7 +93,7 @@ export function PropertyGallery({ photos, title }: { photos: string[]; title: st
         <button
           type="button"
           onClick={() => setLightboxIndex(activeIndex)}
-          className="absolute right-3.5 bottom-3.5 inline-flex min-h-10 cursor-pointer items-center gap-1.5 rounded-full bg-white/90 px-3 py-1.5 text-xs font-semibold text-ink shadow-xs backdrop-blur-xs transition-colors hover:bg-white"
+          className="absolute right-3.5 bottom-3.5 inline-flex min-h-10 cursor-pointer items-center gap-1.5 rounded-full bg-surface/90 px-3 py-1.5 text-xs font-semibold text-ink shadow-xs backdrop-blur-xs transition-colors hover:bg-surface"
         >
           <Expand className="h-3.5 w-3.5 text-emerald" aria-hidden="true" />
           Ampliar
@@ -107,7 +107,7 @@ export function PropertyGallery({ photos, title }: { photos: string[]; title: st
               onClick={() => scrollTo(activeIndex - 1)}
               disabled={activeIndex === 0}
               aria-label="Foto anterior"
-              className="absolute top-1/2 left-3 hidden min-h-11 min-w-11 -translate-y-1/2 cursor-pointer items-center justify-center rounded-full bg-white/90 text-ink shadow-xs transition-opacity hover:bg-white disabled:opacity-30 sm:inline-flex"
+              className="absolute top-1/2 left-3 hidden min-h-11 min-w-11 -translate-y-1/2 cursor-pointer items-center justify-center rounded-full bg-surface/90 text-ink shadow-xs transition-opacity hover:bg-surface disabled:opacity-30 sm:inline-flex"
             >
               <ChevronLeft className="h-5 w-5" />
             </button>
@@ -116,7 +116,7 @@ export function PropertyGallery({ photos, title }: { photos: string[]; title: st
               onClick={() => scrollTo(activeIndex + 1)}
               disabled={activeIndex === count - 1}
               aria-label="Foto siguiente"
-              className="absolute top-1/2 right-3 hidden min-h-11 min-w-11 -translate-y-1/2 cursor-pointer items-center justify-center rounded-full bg-white/90 text-ink shadow-xs transition-opacity hover:bg-white disabled:opacity-30 sm:inline-flex"
+              className="absolute top-1/2 right-3 hidden min-h-11 min-w-11 -translate-y-1/2 cursor-pointer items-center justify-center rounded-full bg-surface/90 text-ink shadow-xs transition-opacity hover:bg-surface disabled:opacity-30 sm:inline-flex"
             >
               <ChevronRight className="h-5 w-5" />
             </button>
@@ -140,7 +140,7 @@ export function PropertyGallery({ photos, title }: { photos: string[]; title: st
                   : "w-2.5 bg-sand hover:bg-stone/50 sm:w-20 sm:border-transparent sm:opacity-70 sm:hover:opacity-100"
               }`}
             >
-              <span className="hidden sm:block">
+              <span className="absolute inset-0 hidden sm:block">
                 <Image src={src} alt="" fill sizes="80px" className="object-cover" />
               </span>
             </button>
@@ -151,7 +151,7 @@ export function PropertyGallery({ photos, title }: { photos: string[]; title: st
       {/* Fullscreen Lightbox */}
       {lightboxIndex !== null && activeLightboxPhoto && (
         <div
-          className="fixed inset-0 z-50 flex flex-col bg-ink/95 text-white backdrop-blur-xs"
+          className="fixed inset-0 z-50 flex flex-col bg-scrim/95 text-white backdrop-blur-xs"
           role="dialog"
           aria-modal="true"
           aria-label="Galería de fotos ampliada"
@@ -163,6 +163,7 @@ export function PropertyGallery({ photos, title }: { photos: string[]; title: st
             <button
               type="button"
               onClick={() => setLightboxIndex(null)}
+              autoFocus
               aria-label="Cerrar galería"
               className="inline-flex min-h-11 min-w-11 cursor-pointer items-center justify-center rounded-full bg-white/10 text-white hover:bg-white/20"
             >

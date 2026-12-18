@@ -249,7 +249,11 @@ Se activa solo si faltan **las dos** claves públicas de Supabase y `NODE_ENV` n
 Estética editorial inmobiliaria moderna: se parece más a una revista de arquitectura que a un panel SaaS.
 
 - **Mobile-first a 390px.** La mayoría abre los enlaces desde WhatsApp. Después se adapta a escritorio.
-- **Neutros cálidos** como base, un solo acento. Tokens en `src/app/globals.css`: `paper`, `sand`, `stone`, `ink`, `clay`.
+- **Neutros cálidos** como base, un solo acento (paleta "Esmeralda editorial"). Tokens semánticos en `src/app/globals.css`, con valor claro y oscuro: `paper`, `surface`, `sand`, `stone`, `ink`, `clay`, `emerald`, `emerald-soft`, `accent` (+ `accent-hover`, `on-accent`), `danger`, `chat`. Fijos: `scrim` (velo de modales y fotos). Nada de `bg-white` ni `text-black` en la interfaz; `text-white` solo sobre fotos o `scrim`.
+- **Modo claro y oscuro.** `data-theme` en `<html>`; lo fija antes de pintar el script de `src/components/theme.tsx` (preferencia en `localStorage` con clave `kit-theme`, si no la hay sigue a `prefers-color-scheme`). Selector `ThemeToggle` en la barra superior de cada pantalla.
+- **Flyers aislados del tema.** El lienzo de exportación de `flyer-studio.tsx` usa solo tokens fijos `flyer-*`: el PNG es igual en ambos modos.
+- Contraseñas con botón para mostrar/ocultar (`PasswordField`); el registro exige confirmarla.
+- Las constantes que use un Server Component (`PROPERTY_TYPE_LABELS`, `OPERATION_LABELS`, `formatArea`) se importan de `src/lib/labels.ts`, no de un módulo `"use client"`.
 - **Jerarquía:** primero **precio** y **distrito**, luego metraje, dormitorios y baños, y al final el título y la descripción.
 - Fotografía grande, aire generoso, líneas finas en lugar de sombras y tarjetas anidadas.
 - CTA de WhatsApp siempre accesible en fichas; objetivos táctiles de 44px o más; contraste AA.

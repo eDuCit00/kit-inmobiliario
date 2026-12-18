@@ -88,7 +88,7 @@ export function DashboardClient({
     <>
       {/* Plan usage + Quick catalog link */}
       <section className="grid grid-cols-1 gap-4 lg:grid-cols-12">
-        <div className="rounded-2xl border border-sand bg-white p-5 lg:col-span-7">
+        <div className="rounded-2xl border border-sand bg-surface p-5 lg:col-span-7">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div>
               <p className="text-xs font-semibold tracking-widest text-emerald uppercase">
@@ -122,7 +122,7 @@ export function DashboardClient({
           )}
         </div>
 
-        <div className="flex flex-col justify-between gap-3 rounded-2xl border border-sand bg-white p-5 lg:col-span-5">
+        <div className="flex flex-col justify-between gap-3 rounded-2xl border border-sand bg-surface p-5 lg:col-span-5">
           <div>
             <p className="text-xs font-semibold tracking-widest text-stone uppercase">Tu catálogo personal</p>
             <p className="mt-1 truncate text-sm font-medium text-ink">
@@ -165,14 +165,14 @@ export function DashboardClient({
                 onClick={() => setFilter(key)}
                 className={`inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-full px-4 py-2 text-sm font-semibold transition-colors ${
                   filter === key
-                    ? "bg-emerald text-white"
-                    : "border border-sand bg-white text-ink hover:border-emerald/40"
+                    ? "bg-accent text-on-accent"
+                    : "border border-sand bg-surface text-ink hover:border-emerald/40"
                 }`}
               >
                 <span>{label}</span>
                 <span
                   className={`rounded-full px-2 py-0.5 text-xs tabular-nums ${
-                    filter === key ? "bg-white/20 text-white" : "bg-paper text-stone"
+                    filter === key ? "bg-on-accent/20 text-on-accent" : "bg-paper text-stone"
                   }`}
                 >
                   {count}
@@ -183,7 +183,7 @@ export function DashboardClient({
 
           <Link
             href="/dashboard/nueva"
-            className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-emerald px-4 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-emerald-dark"
+            className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-accent px-4 py-2.5 text-sm font-semibold text-on-accent transition-colors hover:bg-accent-hover"
           >
             <Plus className="h-4 w-4" aria-hidden="true" />
             Nueva propiedad
@@ -197,7 +197,7 @@ export function DashboardClient({
         )}
 
         {filtered.length === 0 ? (
-          <div className="mt-6 flex flex-col items-center justify-center rounded-3xl border border-sand bg-white px-6 py-14 text-center">
+          <div className="mt-6 flex flex-col items-center justify-center rounded-3xl border border-sand bg-surface px-6 py-14 text-center">
             <div className="mb-3 inline-flex h-12 w-12 items-center justify-center rounded-2xl bg-emerald-soft text-emerald">
               <Building2 className="h-6 w-6" aria-hidden="true" />
             </div>
@@ -212,7 +212,7 @@ export function DashboardClient({
             {properties.length === 0 && (
               <Link
                 href="/dashboard/nueva"
-                className="mt-5 inline-flex min-h-11 items-center gap-2 rounded-xl bg-emerald px-5 py-2.5 text-sm font-semibold text-white hover:bg-emerald-dark"
+                className="mt-5 inline-flex min-h-11 items-center gap-2 rounded-xl bg-accent px-5 py-2.5 text-sm font-semibold text-on-accent hover:bg-accent-hover"
               >
                 <Plus className="h-4 w-4" aria-hidden="true" />
                 Crear mi primera ficha
@@ -230,7 +230,7 @@ export function DashboardClient({
               return (
                 <article
                   key={property.id}
-                  className="overflow-hidden rounded-2xl border border-sand bg-white p-4 sm:p-5"
+                  className="overflow-hidden rounded-2xl border border-sand bg-surface p-4 sm:p-5"
                 >
                   <div className="flex flex-col gap-4 sm:flex-row">
                     {/* Thumbnail */}
@@ -295,7 +295,7 @@ export function DashboardClient({
                             />
                             <Link
                               href={`/p/${property.slug}`}
-                              className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-sand bg-white px-3.5 py-2 text-sm font-semibold text-ink hover:bg-paper"
+                              className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-sand bg-surface px-3.5 py-2 text-sm font-semibold text-ink hover:bg-paper"
                             >
                               <ExternalLink className="h-4 w-4 text-emerald" aria-hidden="true" />
                               Ver ficha
@@ -305,7 +305,7 @@ export function DashboardClient({
 
                         <Link
                           href={`/dashboard/propiedad/${property.id}/flyers`}
-                          className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-sand bg-white px-3.5 py-2 text-sm font-semibold text-ink hover:bg-paper"
+                          className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-sand bg-surface px-3.5 py-2 text-sm font-semibold text-ink hover:bg-paper"
                         >
                           <ImageIcon className="h-4 w-4 text-emerald" aria-hidden="true" />
                           Flyers
@@ -313,7 +313,7 @@ export function DashboardClient({
 
                         <Link
                           href={`/dashboard/propiedad/${property.id}/editar`}
-                          className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-sand bg-white px-3.5 py-2 text-sm font-semibold text-ink hover:bg-paper"
+                          className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-sand bg-surface px-3.5 py-2 text-sm font-semibold text-ink hover:bg-paper"
                         >
                           <Pencil className="h-4 w-4 text-stone" aria-hidden="true" />
                           Editar
@@ -344,14 +344,14 @@ export function DashboardClient({
                               type="button"
                               disabled={isBusy}
                               onClick={() => deleteProperty(property.id)}
-                              className="inline-flex min-h-11 cursor-pointer items-center rounded-xl bg-clay px-3.5 py-2 text-sm font-semibold text-white hover:bg-clay/90 disabled:opacity-50"
+                              className="inline-flex min-h-11 cursor-pointer items-center rounded-xl bg-danger px-3.5 py-2 text-sm font-semibold text-on-accent hover:bg-danger/90 disabled:opacity-50"
                             >
                               Confirmar borrado
                             </button>
                             <button
                               type="button"
                               onClick={() => setConfirmDeleteId(null)}
-                              className="inline-flex min-h-11 cursor-pointer items-center rounded-xl border border-sand bg-white px-3 py-2 text-sm font-medium text-stone"
+                              className="inline-flex min-h-11 cursor-pointer items-center rounded-xl border border-sand bg-surface px-3 py-2 text-sm font-medium text-stone"
                             >
                               Cancelar
                             </button>

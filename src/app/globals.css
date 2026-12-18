@@ -1,14 +1,95 @@
 @import "tailwindcss";
 
+/* `dark:` sigue al atributo data-theme de <html>, que el script de tema fija antes de pintar. */
+@custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
+
+/*
+ * Tokens semánticos de la interfaz, paleta "Esmeralda editorial".
+ * Las pantallas usan solo estos nombres (bg-paper, text-ink, bg-accent…), nunca bg-white ni text-black.
+ *
+ * paper         fondo de página
+ * surface       tarjetas, campos, barras y modales
+ * sand          bordes y divisores
+ * stone         texto secundario
+ * ink           texto principal
+ * clay          error: texto, bordes y fondos suaves (bg-clay/5)
+ * emerald       acento para texto, íconos, bordes y anillos de foco
+ * emerald-soft  fondo suave del acento
+ * accent        relleno de botones e insignias principales; encima va text-on-accent
+ * danger        relleno de acciones destructivas; encima va text-on-accent
+ * chat          ilustración de WhatsApp de la portada
+ */
+:root {
+  color-scheme: light;
+  --paper: #faf8f5;
+  --surface: #ffffff;
+  --sand: #e8e1d5;
+  --stone: #645d54;
+  --ink: #1a1816;
+  --clay: #a4472a;
+  --emerald: #0f3d3e;
+  --emerald-soft: #edf3f2;
+  --accent: #0f3d3e;
+  --accent-hover: #0a2c2d;
+  --on-accent: #ffffff;
+  --danger: #a4472a;
+  --chat: #f0ebe1;
+  --chat-bubble: #dcf8c6;
+}
+
+/* En oscuro el acento se separa: texto claro (#7cc4b6) y relleno medio (#2e7d73) con texto blanco (AA). */
+[data-theme="dark"] {
+  color-scheme: dark;
+  --paper: #12110f;
+  --surface: #1c1a17;
+  --sand: #3a352e;
+  --stone: #a8a095;
+  --ink: #f3efe8;
+  --clay: #ee9479;
+  --emerald: #7cc4b6;
+  --emerald-soft: #18302c;
+  --accent: #2e7d73;
+  --accent-hover: #266960;
+  --on-accent: #ffffff;
+  --danger: #b4553a;
+  --chat: #0b141a;
+  --chat-bubble: #005c4b;
+}
+
+@theme inline {
+  --color-paper: var(--paper);
+  --color-surface: var(--surface);
+  --color-sand: var(--sand);
+  --color-stone: var(--stone);
+  --color-ink: var(--ink);
+  --color-clay: var(--clay);
+  --color-emerald: var(--emerald);
+  --color-emerald-soft: var(--emerald-soft);
+  --color-accent: var(--accent);
+  --color-accent-hover: var(--accent-hover);
+  --color-on-accent: var(--on-accent);
+  --color-danger: var(--danger);
+  --color-chat: var(--chat);
+  --color-chat-bubble: var(--chat-bubble);
+}
+
 @theme {
-  --color-paper: #faf8f5;
-  --color-sand: #e8e1d5;
-  --color-stone: #645d54;
-  --color-ink: #1a1816;
-  --color-clay: #a4472a;
-  --color-emerald: #0f3d3e;
-  --color-emerald-dark: #0a2c2d;
-  --color-emerald-soft: #edf3f2;
+  /* Velo oscuro fijo para modales, lightbox y etiquetas sobre fotos: no se aclara en modo oscuro. */
+  --color-scrim: #0b0a09;
+
+  /*
+   * Lienzo de exportación de flyers: tokens propios y fijos, independientes del tema,
+   * para que el PNG descargado sea siempre el diseño editorial claro.
+   */
+  --color-flyer-paper: #faf8f5;
+  --color-flyer-surface: #ffffff;
+  --color-flyer-sand: #e8e1d5;
+  --color-flyer-stone: #645d54;
+  --color-flyer-ink: #1a1816;
+  --color-flyer-emerald: #0f3d3e;
+  --color-flyer-emerald-dark: #0a2c2d;
+  --color-flyer-emerald-soft: #edf3f2;
+
   --font-serif: var(--font-fraunces), Georgia, "Times New Roman", serif;
   --font-sans: var(--font-jakarta), system-ui, -apple-system, sans-serif;
 }
@@ -16,8 +97,8 @@
 html,
 body {
   overflow-x: clip;
-  background: var(--color-paper);
-  color: var(--color-ink);
+  background: var(--paper);
+  color: var(--ink);
 }
 
 .no-scrollbar {

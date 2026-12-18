@@ -3,9 +3,11 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { PropertyGallery } from "@/components/property-gallery";
-import { AgentAvatar, OperationBadge, PROPERTY_TYPE_LABELS, PropertySpecs } from "@/components/ui";
+import { ThemeToggle } from "@/components/theme";
+import { AgentAvatar, OperationBadge, PropertySpecs } from "@/components/ui";
 import { WhatsappFloatingCta } from "@/components/whatsapp-floating-cta";
 import { formatPrice } from "@/lib/format";
+import { PROPERTY_TYPE_LABELS } from "@/lib/labels";
 import { getPublicProperty } from "@/lib/server/public";
 
 // Siempre con datos frescos: al venderse, la ficha debe desaparecer de inmediato.
@@ -40,14 +42,17 @@ export default async function PropertyPage({ params }: Props) {
         <div className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 py-3 sm:px-6">
           <Link
             href={`/a/${agent.slug}`}
-            className="inline-flex min-h-11 items-center gap-2 text-sm font-medium text-stone hover:text-ink"
+            className="inline-flex min-h-11 min-w-0 items-center gap-2 text-sm font-medium text-stone hover:text-ink"
           >
-            <ArrowLeft className="h-4 w-4" aria-hidden="true" />
+            <ArrowLeft className="h-4 w-4 shrink-0" aria-hidden="true" />
             <span className="truncate">Catálogo de {agent.full_name}</span>
           </Link>
-          <span className="hidden text-xs font-medium text-stone sm:inline">
-            {PROPERTY_TYPE_LABELS[property.property_type]} · {property.district}
-          </span>
+          <div className="flex shrink-0 items-center gap-3">
+            <span className="hidden text-xs font-medium text-stone sm:inline">
+              {PROPERTY_TYPE_LABELS[property.property_type]} · {property.district}
+            </span>
+            <ThemeToggle />
+          </div>
         </div>
       </header>
 
@@ -109,7 +114,7 @@ export default async function PropertyPage({ params }: Props) {
               </section>
 
               {/* Referential district location block (no paid map APIs) */}
-              <section className="mt-8 rounded-2xl border border-sand bg-white p-5">
+              <section className="mt-8 rounded-2xl border border-sand bg-surface p-5">
                 <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
                   <div className="flex items-start gap-3.5">
                     <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-emerald-soft text-emerald">
@@ -136,15 +141,17 @@ export default async function PropertyPage({ params }: Props) {
                         strokeWidth="1.5"
                         fill="none"
                       />
-                      <circle cx="64" cy="40" r="14" fill="#0f3d3e" fillOpacity="0.14" />
-                      <circle cx="64" cy="40" r="5" fill="#0f3d3e" />
+                      <g className="text-emerald" fill="currentColor">
+                        <circle cx="64" cy="40" r="14" fillOpacity="0.14" />
+                        <circle cx="64" cy="40" r="5" />
+                      </g>
                     </svg>
                   </div>
                 </div>
               </section>
 
               {/* Agent card (visible on mobile & desktop) */}
-              <section className="mt-8 rounded-2xl border border-sand bg-white p-5">
+              <section className="mt-8 rounded-2xl border border-sand bg-surface p-5">
                 <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
                   <div className="flex items-center gap-3.5">
                     <AgentAvatar name={agent.full_name} avatarUrl={agent.avatar_url} size="md" />

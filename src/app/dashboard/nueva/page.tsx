@@ -1,6 +1,7 @@
 import { ArrowLeft } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
+import { ThemeToggle } from "@/components/theme";
 import { requirePageSession } from "@/lib/server/auth";
 import { NewPropertyForm } from "./new-property-form";
 
@@ -11,7 +12,7 @@ export default async function NewPropertyPage() {
 
   return (
     <div className="min-h-dvh bg-paper text-ink">
-      <header className="border-b border-sand bg-white">
+      <header className="border-b border-sand bg-surface">
         <div className="mx-auto flex max-w-3xl items-center justify-between gap-3 px-4 py-3.5 sm:px-6">
           <Link
             href="/dashboard"
@@ -20,7 +21,10 @@ export default async function NewPropertyPage() {
             <ArrowLeft className="h-4 w-4" aria-hidden="true" />
             Volver al panel
           </Link>
-          <span className="font-serif text-base font-semibold text-emerald">Nueva propiedad</span>
+          <div className="flex items-center gap-3">
+            <span className="font-serif text-base font-semibold text-emerald">Nueva propiedad</span>
+            <ThemeToggle />
+          </div>
         </div>
       </header>
 

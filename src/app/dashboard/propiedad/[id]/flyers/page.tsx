@@ -3,6 +3,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { FlyerStudio } from "@/components/flyer-studio";
+import { ThemeToggle } from "@/components/theme";
 import { getOwnAgent } from "@/lib/server/agents";
 import { requirePageSession } from "@/lib/server/auth";
 import { ApiError } from "@/lib/server/errors";
@@ -26,7 +27,7 @@ export default async function FlyersPage({ params }: Props) {
 
   return (
     <div className="min-h-dvh bg-paper text-ink">
-      <header className="border-b border-sand bg-white">
+      <header className="border-b border-sand bg-surface">
         <div className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 py-3.5 sm:px-6">
           <Link
             href="/dashboard"
@@ -36,15 +37,18 @@ export default async function FlyersPage({ params }: Props) {
             Volver al panel
           </Link>
 
-          {property.status === "active" && (
-            <Link
-              href={`/p/${property.slug}`}
-              className="inline-flex min-h-11 items-center gap-1.5 text-sm font-semibold text-emerald hover:underline"
-            >
-              <span>Ver ficha</span>
-              <ExternalLink className="h-4 w-4" aria-hidden="true" />
-            </Link>
-          )}
+          <div className="flex items-center gap-3">
+            {property.status === "active" && (
+              <Link
+                href={`/p/${property.slug}`}
+                className="inline-flex min-h-11 items-center gap-1.5 text-sm font-semibold text-emerald hover:underline"
+              >
+                <span>Ver ficha</span>
+                <ExternalLink className="h-4 w-4" aria-hidden="true" />
+              </Link>
+            )}
+            <ThemeToggle />
+          </div>
         </div>
       </header>
 

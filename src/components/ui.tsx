@@ -3,7 +3,7 @@
 import { Bath, BedDouble, Check, Copy, Maximize2, Sparkles, X } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
-import { useState, useSyncExternalStore } from "react";
+import { useEffect, useEffectEvent, useRef, useState, useSyncExternalStore } from "react";
 
 const emptySubscribe = () => () => {};
 
@@ -22,28 +22,11 @@ export function useCurrentUrl(): string {
     () => "",
   );
 }
+import { formatArea, OPERATION_LABELS } from "@/lib/labels";
 import { FREE_ACTIVE_LIMIT, type Property } from "@/lib/schemas";
 
-export const OPERATION_LABELS: Record<Property["operation"], string> = {
-  venta: "Venta",
-  alquiler: "Alquiler",
-};
-
-export const PROPERTY_TYPE_LABELS: Record<Property["property_type"], string> = {
-  departamento: "Departamento",
-  casa: "Casa",
-  oficina: "Oficina",
-  local: "Local comercial",
-  terreno: "Terreno",
-  otro: "Propiedad",
-};
-
-export function formatArea(area: number): string {
-  return `${new Intl.NumberFormat("en-US", {
-    minimumFractionDigits: Number.isInteger(area) ? 0 : 1,
-    maximumFractionDigits: 2,
-  }).format(area)} m²`;
-}
+// Para los componentes de cliente. Los Server Components deben importarlas de @/lib/labels.
+export { formatArea, OPERATION_LABELS, PROPERTY_TYPE_LABELS } from "@/lib/labels";
 
 function getInitials(name: string): string {
   const parts = name.trim().split(/\s+/).filter(Boolean);
@@ -80,7 +63,7 @@ export function AgentAvatar({
   return (
     <div
       aria-hidden="true"
-      className={`flex shrink-0 items-center justify-center rounded-full border border-emerald/15 bg-emerald font-serif font-semibold tracking-wide text-white ${dims.box}`}
+      className={`flex shrink-0 items-center justify-center rounded-full border border-emerald/15 bg-accent font-serif font-semibold tracking-wide text-on-accent ${dims.box}`}
     >
       {getInitials(name)}
     </div>
@@ -96,7 +79,7 @@ export function OperationBadge({
 }) {
   const styles =
     operation === "venta"
-      ? "bg-emerald text-white"
+      ? "bg-accent text-on-accent"
       : "bg-paper text-ink border border-sand";
   return (
     <span
@@ -182,10 +165,10 @@ export function CopyButton({
 
   const styles =
     variant === "primary"
-      ? "bg-emerald text-white hover:bg-emerald-dark border border-emerald"
+      ? "bg-accent text-on-accent hover:bg-accent-hover border border-accent"
       : variant === "ghost"
         ? "bg-transparent text-ink hover:bg-sand/40 border border-transparent"
-        : "bg-white text-ink hover:bg-paper border border-sand";
+        : "bg-surface text-ink hover:bg-paper border border-sand";
 
   return (
     <button
@@ -215,16 +198,42 @@ export function PlanLimitModal({
   open: boolean;
   onClose: () => void;
 }) {
-  if (!open) return null;
+  return open ? <PlanLimitDialog onClose={onClose} /> : null;
+}
+
+function PlanLimitDialog({ onClose }: { onClose: () => void }) {
+  const dialogRef = useRef<HTMLDivElement>(null);
+  const close = useEffectEvent(onClose);
+
+  // Foco dentro al abrir, Escape para cerrar y foco de vuelta al botón que lo abrió.
+  useEffect(() => {
+    const previous = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    dialogRef.current?.focus();
+    function onKeyDown(event: KeyboardEvent) {
+      if (event.key === "Escape") close();
+    }
+    window.addEventListener("keydown", onKeyDown);
+    return () => {
+      window.removeEventListener("keydown", onKeyDown);
+      previous?.focus();
+    };
+  }, []);
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-ink/55 p-4 backdrop-blur-xs"
-      role="dialog"
-      aria-modal="true"
-      aria-labelledby="plan-limit-title"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-scrim/55 p-4 backdrop-blur-xs"
+      onClick={(event) => {
+        if (event.target === event.currentTarget) onClose();
+      }}
     >
-      <div className="relative w-full max-w-md rounded-2xl border border-sand bg-white p-6 shadow-xl">
+      <div
+        ref={dialogRef}
+        tabIndex={-1}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="plan-limit-title"
+        className="relative w-full max-w-md rounded-2xl border border-sand bg-surface p-6 shadow-xl focus:outline-none"
+      >
         <button
           type="button"
           onClick={onClose}
@@ -252,14 +261,14 @@ export function PlanLimitModal({
           <Link
             href="/dashboard"
             onClick={onClose}
-            className="inline-flex min-h-11 flex-1 items-center justify-center rounded-xl bg-emerald px-4 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-emerald-dark"
+            className="inline-flex min-h-11 flex-1 items-center justify-center rounded-xl bg-accent px-4 py-2.5 text-sm font-semibold text-on-accent transition-colors hover:bg-accent-hover"
           >
             Gestionar mis propiedades
           </Link>
           <button
             type="button"
             onClick={onClose}
-            className="inline-flex min-h-11 cursor-pointer items-center justify-center rounded-xl border border-sand bg-white px-4 py-2.5 text-sm font-semibold text-ink transition-colors hover:bg-paper"
+            className="inline-flex min-h-11 cursor-pointer items-center justify-center rounded-xl border border-sand bg-surface px-4 py-2.5 text-sm font-semibold text-ink transition-colors hover:bg-paper"
           >
             Entendido
           </button>

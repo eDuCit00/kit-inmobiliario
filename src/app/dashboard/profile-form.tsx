@@ -99,7 +99,7 @@ export function ProfileForm({ agent }: { agent: Agent }) {
         <div className="flex flex-col gap-2">
           <p className="text-sm font-semibold text-ink">Foto de perfil</p>
           <div className="flex flex-wrap items-center gap-2">
-            <label className="inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-xl border border-sand bg-white px-3.5 py-2 text-sm font-semibold text-ink transition-colors hover:bg-paper">
+            <label className="inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-xl border border-sand bg-surface px-3.5 py-2 text-sm font-semibold text-ink transition-colors hover:bg-paper">
               <Camera className="h-4 w-4 text-emerald" aria-hidden="true" />
               <span>{avatarPending ? "Subiendo..." : avatarUrl ? "Cambiar foto" : "Subir foto"}</span>
               <input
@@ -115,7 +115,7 @@ export function ProfileForm({ agent }: { agent: Agent }) {
                 type="button"
                 onClick={onRemoveAvatar}
                 disabled={avatarPending}
-                className="inline-flex min-h-11 cursor-pointer items-center gap-1.5 rounded-xl border border-sand bg-white px-3 py-2 text-sm font-medium text-stone hover:border-clay/40 hover:text-clay"
+                className="inline-flex min-h-11 cursor-pointer items-center gap-1.5 rounded-xl border border-sand bg-surface px-3 py-2 text-sm font-medium text-stone hover:border-clay/40 hover:text-clay"
               >
                 <Trash2 className="h-4 w-4" aria-hidden="true" />
                 Quitar

@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import { Fraunces, Plus_Jakarta_Sans } from "next/font/google";
 import type { ReactNode } from "react";
+import { ThemeScript, ThemeSync } from "@/components/theme";
+import { THEME_COLOR } from "@/lib/theme";
 import "./globals.css";
 
 const fraunces = Fraunces({
@@ -23,8 +25,17 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
-    <html lang="es" className={`${fraunces.variable} ${jakarta.variable}`}>
-      <body className="min-h-dvh overflow-x-clip bg-paper font-sans text-ink antialiased">{children}</body>
+    // data-theme lo fija ThemeScript antes de pintar; suppressHydrationWarning acepta ese cambio.
+    <html lang="es" className={`${fraunces.variable} ${jakarta.variable}`} suppressHydrationWarning>
+      <head>
+        {/* Va antes del script, que actualiza su color según el tema. */}
+        <meta name="theme-color" content={THEME_COLOR.light} suppressHydrationWarning />
+        <ThemeScript />
+      </head>
+      <body className="min-h-dvh overflow-x-clip bg-paper font-sans text-ink antialiased">
+        <ThemeSync />
+        {children}
+      </body>
     </html>
   );
 }

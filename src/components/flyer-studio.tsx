@@ -45,7 +45,7 @@ function extractHighlights(property: Property): string[] {
 function FlyerPhoto({ src, alt }: { src: string | undefined; alt: string }) {
   if (!src) {
     return (
-      <div className="flex h-full w-full flex-col items-center justify-center gap-4 bg-gradient-to-br from-emerald to-emerald-dark text-white/70">
+      <div className="flex h-full w-full flex-col items-center justify-center gap-4 bg-gradient-to-br from-flyer-emerald to-flyer-emerald-dark text-white/70">
         <Building2 className="h-20 w-20" aria-hidden="true" />
         <span className="text-2xl font-medium">Sin fotografía</span>
       </div>
@@ -156,7 +156,7 @@ export function FlyerStudio({ property, agent }: { property: Property; agent: Ag
       {/* Controls column */}
       <div className="flex flex-col gap-6 lg:col-span-5">
         {/* Format selector */}
-        <section className="rounded-2xl border border-sand bg-white p-5">
+        <section className="rounded-2xl border border-sand bg-surface p-5">
           <h2 className="text-xs font-semibold tracking-widest text-emerald uppercase">1. Formato</h2>
           <div className="mt-3 grid grid-cols-2 gap-2.5">
             {(Object.entries(FORMATS) as [FlyerFormat, (typeof FORMATS)[FlyerFormat]][]).map(([key, item]) => (
@@ -166,12 +166,12 @@ export function FlyerStudio({ property, agent }: { property: Property; agent: Ag
                 onClick={() => setFormat(key)}
                 className={`flex min-h-14 cursor-pointer flex-col items-start justify-center rounded-xl border px-3.5 py-2.5 text-left transition-colors ${
                   format === key
-                    ? "border-emerald bg-emerald text-white"
+                    ? "border-accent bg-accent text-on-accent"
                     : "border-sand bg-paper text-ink hover:border-emerald/40"
                 }`}
               >
                 <span className="text-sm font-semibold">{item.label}</span>
-                <span className={`text-xs tabular-nums ${format === key ? "text-white/80" : "text-stone"}`}>
+                <span className={`text-xs tabular-nums ${format === key ? "text-on-accent/80" : "text-stone"}`}>
                   {item.sub}
                 </span>
               </button>
@@ -180,7 +180,7 @@ export function FlyerStudio({ property, agent }: { property: Property; agent: Ag
         </section>
 
         {/* Template selector */}
-        <section className="rounded-2xl border border-sand bg-white p-5">
+        <section className="rounded-2xl border border-sand bg-surface p-5">
           <h2 className="text-xs font-semibold tracking-widest text-emerald uppercase">2. Plantilla</h2>
           <div className="mt-3 flex flex-col gap-2.5">
             {TEMPLATES.map((item) => (
@@ -200,7 +200,7 @@ export function FlyerStudio({ property, agent }: { property: Property; agent: Ag
                 </div>
                 <span
                   className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-full border ${
-                    template === item.key ? "border-emerald bg-emerald text-white" : "border-sand bg-white"
+                    template === item.key ? "border-accent bg-accent text-on-accent" : "border-sand bg-surface"
                   }`}
                 >
                   {template === item.key && <Check className="h-3.5 w-3.5" />}
@@ -212,7 +212,7 @@ export function FlyerStudio({ property, agent }: { property: Property; agent: Ag
 
         {/* Cover photo selector */}
         {property.photos.length > 1 && (
-          <section className="rounded-2xl border border-sand bg-white p-5">
+          <section className="rounded-2xl border border-sand bg-surface p-5">
             <h2 className="text-xs font-semibold tracking-widest text-emerald uppercase">3. Foto principal</h2>
             <div className="mt-3 flex flex-wrap gap-2.5">
               {property.photos.map((src, index) => (
@@ -238,7 +238,7 @@ export function FlyerStudio({ property, agent }: { property: Property; agent: Ag
             type="button"
             disabled={exporting}
             onClick={onDownloadPng}
-            className="inline-flex min-h-12 w-full cursor-pointer items-center justify-center gap-2 rounded-xl bg-emerald px-5 py-3 text-base font-semibold text-white transition-colors hover:bg-emerald-dark disabled:opacity-60"
+            className="inline-flex min-h-12 w-full cursor-pointer items-center justify-center gap-2 rounded-xl bg-accent px-5 py-3 text-base font-semibold text-on-accent transition-colors hover:bg-accent-hover disabled:opacity-60"
           >
             {exporting ? (
               <>
@@ -277,7 +277,7 @@ export function FlyerStudio({ property, agent }: { property: Property; agent: Ag
 
         {/* Scaled viewport wrapper */}
         <div
-          className="overflow-hidden rounded-2xl border border-sand bg-white shadow-sm"
+          className="overflow-hidden rounded-2xl border border-sand bg-flyer-paper shadow-sm"
           style={{ width: `${previewWidth}px`, height: `${scaledHeight}px` }}
         >
           <div
@@ -292,56 +292,56 @@ export function FlyerStudio({ property, agent }: { property: Property; agent: Ag
             <div
               ref={exportNodeRef}
               style={{ width: `${dims.width}px`, height: `${dims.height}px` }}
-              className="relative overflow-hidden bg-paper font-sans text-ink"
+              className="relative overflow-hidden bg-flyer-paper font-sans text-flyer-ink scheme-light"
             >
               {/* TEMPLATE A: PORTADA IMPACTO */}
               {template === "impacto" && (
                 <div className="relative h-full w-full">
                   <FlyerPhoto src={orderedPhotos[0]} alt={property.title} />
-                  <div className="absolute inset-0 bg-gradient-to-t from-ink/90 via-ink/25 to-ink/20" />
+                  <div className="absolute inset-0 bg-gradient-to-t from-flyer-ink/90 via-flyer-ink/25 to-flyer-ink/20" />
 
                   {/* Top operation badge */}
                   <div className="absolute top-14 left-14 flex items-center gap-4">
-                    <span className="rounded-full bg-emerald px-8 py-3.5 text-2xl font-bold tracking-[0.16em] text-white">
+                    <span className="rounded-full bg-flyer-emerald px-8 py-3.5 text-2xl font-bold tracking-[0.16em] text-white">
                       {operationLabel}
                     </span>
-                    <span className="rounded-full bg-white/90 px-7 py-3.5 text-2xl font-semibold text-ink">
+                    <span className="rounded-full bg-flyer-surface/90 px-7 py-3.5 text-2xl font-semibold text-flyer-ink">
                       {typeLabel}
                     </span>
                   </div>
 
                   {/* Bottom editorial card */}
                   <div
-                    className={`absolute inset-x-12 rounded-[36px] bg-paper/97 p-12 ${
+                    className={`absolute inset-x-12 rounded-[36px] bg-flyer-paper/97 p-12 ${
                       isStory ? "bottom-20" : "bottom-12"
                     }`}
                   >
-                    <p className="inline-flex items-center gap-3 text-3xl font-semibold text-emerald">
+                    <p className="inline-flex items-center gap-3 text-3xl font-semibold text-flyer-emerald">
                       <MapPin className="h-8 w-8 shrink-0" aria-hidden="true" />
                       <span>{property.district}</span>
                     </p>
-                    <p className="mt-3 text-7xl font-extrabold tracking-tight text-ink tabular-nums">{priceDisplay}</p>
-                    <h3 className="mt-4 line-clamp-2 font-serif text-4xl leading-snug font-semibold text-ink">
+                    <p className="mt-3 text-7xl font-extrabold tracking-tight text-flyer-ink tabular-nums">{priceDisplay}</p>
+                    <h3 className="mt-4 line-clamp-2 font-serif text-4xl leading-snug font-semibold text-flyer-ink">
                       {property.title}
                     </h3>
 
                     {/* Specs bar */}
-                    <div className="mt-7 flex flex-wrap items-center gap-8 border-y border-sand py-6 text-3xl font-semibold text-stone tabular-nums">
+                    <div className="mt-7 flex flex-wrap items-center gap-8 border-y border-flyer-sand py-6 text-3xl font-semibold text-flyer-stone tabular-nums">
                       {property.area_m2 !== null && (
                         <span className="inline-flex items-center gap-3">
-                          <Maximize2 className="h-7 w-7 text-emerald" aria-hidden="true" />
+                          <Maximize2 className="h-7 w-7 text-flyer-emerald" aria-hidden="true" />
                           {formatArea(property.area_m2)}
                         </span>
                       )}
                       {property.bedrooms !== null && (
                         <span className="inline-flex items-center gap-3">
-                          <BedDouble className="h-7 w-7 text-emerald" aria-hidden="true" />
+                          <BedDouble className="h-7 w-7 text-flyer-emerald" aria-hidden="true" />
                           {property.bedrooms} dorm.
                         </span>
                       )}
                       {property.bathrooms !== null && (
                         <span className="inline-flex items-center gap-3">
-                          <Bath className="h-7 w-7 text-emerald" aria-hidden="true" />
+                          <Bath className="h-7 w-7 text-flyer-emerald" aria-hidden="true" />
                           {property.bathrooms} baños
                         </span>
                       )}
@@ -350,10 +350,10 @@ export function FlyerStudio({ property, agent }: { property: Property; agent: Ag
                     {/* Agent footer */}
                     <div className="mt-7 flex items-center justify-between gap-6">
                       <div>
-                        <p className="text-3xl font-bold text-ink">{agent.full_name}</p>
-                        {agent.agency_name && <p className="mt-1 text-2xl text-stone">{agent.agency_name}</p>}
+                        <p className="text-3xl font-bold text-flyer-ink">{agent.full_name}</p>
+                        {agent.agency_name && <p className="mt-1 text-2xl text-flyer-stone">{agent.agency_name}</p>}
                       </div>
-                      <div className="inline-flex items-center gap-3 rounded-2xl bg-emerald px-7 py-4 text-2xl font-bold text-white tabular-nums">
+                      <div className="inline-flex items-center gap-3 rounded-2xl bg-flyer-emerald px-7 py-4 text-2xl font-bold text-white tabular-nums">
                         <Phone className="h-7 w-7 shrink-0" aria-hidden="true" />
                         <span>{phoneDisplay}</span>
                       </div>
@@ -364,39 +364,39 @@ export function FlyerStudio({ property, agent }: { property: Property; agent: Ag
 
               {/* TEMPLATE B: MOSAICO 3 FOTOS */}
               {template === "mosaico" && (
-                <div className="flex h-full w-full flex-col bg-paper p-12">
+                <div className="flex h-full w-full flex-col bg-flyer-paper p-12">
                   {/* Top header strip */}
                   <div className="flex items-center justify-between pb-8">
                     <div className="flex items-center gap-4">
-                      <span className="rounded-full bg-emerald px-7 py-2.5 text-2xl font-bold tracking-[0.14em] text-white">
+                      <span className="rounded-full bg-flyer-emerald px-7 py-2.5 text-2xl font-bold tracking-[0.14em] text-white">
                         {operationLabel}
                       </span>
-                      <span className="inline-flex items-center gap-2 text-3xl font-semibold text-emerald">
+                      <span className="inline-flex items-center gap-2 text-3xl font-semibold text-flyer-emerald">
                         <MapPin className="h-7 w-7" aria-hidden="true" />
                         {property.district}
                       </span>
                     </div>
-                    <span className="text-2xl font-semibold text-stone">{typeLabel}</span>
+                    <span className="text-2xl font-semibold text-flyer-stone">{typeLabel}</span>
                   </div>
 
                   {/* 3-photo mosaic */}
                   <div className="grid flex-1 grid-cols-12 gap-5">
-                    <div className="relative col-span-12 overflow-hidden rounded-[28px] bg-emerald-soft">
+                    <div className="relative col-span-12 overflow-hidden rounded-[28px] bg-flyer-emerald-soft">
                       <FlyerPhoto src={orderedPhotos[0]} alt={property.title} />
                     </div>
-                    <div className="relative col-span-6 overflow-hidden rounded-[28px] bg-emerald-soft">
+                    <div className="relative col-span-6 overflow-hidden rounded-[28px] bg-flyer-emerald-soft">
                       <FlyerPhoto src={orderedPhotos[1] ?? orderedPhotos[0]} alt={property.title} />
                     </div>
-                    <div className="relative col-span-6 overflow-hidden rounded-[28px] bg-emerald-soft">
+                    <div className="relative col-span-6 overflow-hidden rounded-[28px] bg-flyer-emerald-soft">
                       <FlyerPhoto src={orderedPhotos[2] ?? orderedPhotos[0]} alt={property.title} />
                     </div>
                   </div>
 
                   {/* Specs + Price + Contact */}
-                  <div className="mt-8 rounded-[32px] border-2 border-sand bg-white p-10">
+                  <div className="mt-8 rounded-[32px] border-2 border-flyer-sand bg-flyer-surface p-10">
                     <div className="flex items-baseline justify-between gap-6">
-                      <p className="text-6xl font-extrabold tracking-tight text-ink tabular-nums">{priceDisplay}</p>
-                      <div className="flex items-center gap-6 text-2xl font-bold text-emerald tabular-nums">
+                      <p className="text-6xl font-extrabold tracking-tight text-flyer-ink tabular-nums">{priceDisplay}</p>
+                      <div className="flex items-center gap-6 text-2xl font-bold text-flyer-emerald tabular-nums">
                         {property.area_m2 !== null && (
                           <span className="inline-flex items-center gap-2">
                             <Maximize2 className="h-6 w-6" aria-hidden="true" />
@@ -418,14 +418,14 @@ export function FlyerStudio({ property, agent }: { property: Property; agent: Ag
                       </div>
                     </div>
 
-                    <p className="mt-3 line-clamp-1 font-serif text-3xl font-semibold text-ink">{property.title}</p>
+                    <p className="mt-3 line-clamp-1 font-serif text-3xl font-semibold text-flyer-ink">{property.title}</p>
 
-                    <div className="mt-6 flex items-center justify-between border-t border-sand pt-6 text-2xl">
-                      <p className="font-bold text-ink">
+                    <div className="mt-6 flex items-center justify-between border-t border-flyer-sand pt-6 text-2xl">
+                      <p className="font-bold text-flyer-ink">
                         {agent.full_name}
-                        {agent.agency_name && <span className="font-normal text-stone"> · {agent.agency_name}</span>}
+                        {agent.agency_name && <span className="font-normal text-flyer-stone"> · {agent.agency_name}</span>}
                       </p>
-                      <p className="inline-flex items-center gap-2.5 font-bold text-emerald tabular-nums">
+                      <p className="inline-flex items-center gap-2.5 font-bold text-flyer-emerald tabular-nums">
                         <MessageCircle className="h-7 w-7" aria-hidden="true" />
                         {phoneDisplay}
                       </p>
@@ -436,14 +436,14 @@ export function FlyerStudio({ property, agent }: { property: Property; agent: Ag
 
               {/* TEMPLATE C: FICHA RESUMEN */}
               {template === "resumen" && (
-                <div className="flex h-full w-full flex-col justify-between bg-paper p-14">
+                <div className="flex h-full w-full flex-col justify-between bg-flyer-paper p-14">
                   {/* Top editorial banner */}
                   <div>
-                    <div className="flex items-center justify-between border-b-2 border-sand pb-7">
-                      <span className="rounded-full bg-emerald px-8 py-3 text-2xl font-bold tracking-[0.16em] text-white">
+                    <div className="flex items-center justify-between border-b-2 border-flyer-sand pb-7">
+                      <span className="rounded-full bg-flyer-emerald px-8 py-3 text-2xl font-bold tracking-[0.16em] text-white">
                         {operationLabel} · {typeLabel.toUpperCase()}
                       </span>
-                      <span className="inline-flex items-center gap-2 text-3xl font-bold text-emerald">
+                      <span className="inline-flex items-center gap-2 text-3xl font-bold text-flyer-emerald">
                         <MapPin className="h-8 w-8" aria-hidden="true" />
                         {property.district}
                       </span>
@@ -451,45 +451,45 @@ export function FlyerStudio({ property, agent }: { property: Property; agent: Ag
 
                     {/* Accent cover thumbnail */}
                     <div
-                      className={`relative mt-8 w-full overflow-hidden rounded-[32px] bg-emerald-soft ${
+                      className={`relative mt-8 w-full overflow-hidden rounded-[32px] bg-flyer-emerald-soft ${
                         isStory ? "h-[540px]" : "h-[360px]"
                       }`}
                     >
                       <FlyerPhoto src={orderedPhotos[0]} alt={property.title} />
                     </div>
 
-                    <h3 className="mt-8 font-serif text-5xl leading-tight font-semibold text-ink">
+                    <h3 className="mt-8 font-serif text-5xl leading-tight font-semibold text-flyer-ink">
                       {property.title}
                     </h3>
 
-                    <p className="mt-4 text-7xl font-extrabold tracking-tight text-emerald tabular-nums">
+                    <p className="mt-4 text-7xl font-extrabold tracking-tight text-flyer-emerald tabular-nums">
                       {priceDisplay}
                     </p>
 
                     {/* Specs grid */}
                     <div className="mt-8 grid grid-cols-3 gap-5">
-                      <div className="rounded-2xl border-2 border-sand bg-white p-6">
-                        <p className="text-xl font-semibold text-stone uppercase">Área</p>
-                        <p className="mt-2 text-4xl font-bold text-ink tabular-nums">
+                      <div className="rounded-2xl border-2 border-flyer-sand bg-flyer-surface p-6">
+                        <p className="text-xl font-semibold text-flyer-stone uppercase">Área</p>
+                        <p className="mt-2 text-4xl font-bold text-flyer-ink tabular-nums">
                           {property.area_m2 !== null ? formatArea(property.area_m2) : "—"}
                         </p>
                       </div>
-                      <div className="rounded-2xl border-2 border-sand bg-white p-6">
-                        <p className="text-xl font-semibold text-stone uppercase">Dormitorios</p>
-                        <p className="mt-2 text-4xl font-bold text-ink tabular-nums">
+                      <div className="rounded-2xl border-2 border-flyer-sand bg-flyer-surface p-6">
+                        <p className="text-xl font-semibold text-flyer-stone uppercase">Dormitorios</p>
+                        <p className="mt-2 text-4xl font-bold text-flyer-ink tabular-nums">
                           {property.bedrooms !== null ? property.bedrooms : "—"}
                         </p>
                       </div>
-                      <div className="rounded-2xl border-2 border-sand bg-white p-6">
-                        <p className="text-xl font-semibold text-stone uppercase">Baños</p>
-                        <p className="mt-2 text-4xl font-bold text-ink tabular-nums">
+                      <div className="rounded-2xl border-2 border-flyer-sand bg-flyer-surface p-6">
+                        <p className="text-xl font-semibold text-flyer-stone uppercase">Baños</p>
+                        <p className="mt-2 text-4xl font-bold text-flyer-ink tabular-nums">
                           {property.bathrooms !== null ? property.bathrooms : "—"}
                         </p>
                       </div>
                     </div>
 
                     {isStory && highlights.length > 0 && (
-                      <ul className="mt-8 space-y-3 text-2xl leading-relaxed text-ink/90">
+                      <ul className="mt-8 space-y-3 text-2xl leading-relaxed text-flyer-ink/90">
                         {highlights.map((line) => (
                           <li key={line} className="line-clamp-2">
                             • {line}
@@ -500,7 +500,7 @@ export function FlyerStudio({ property, agent }: { property: Property; agent: Ag
                   </div>
 
                   {/* Bold WhatsApp CTA footer */}
-                  <div className="mt-8 flex items-center justify-between rounded-[32px] bg-emerald px-10 py-8 text-white">
+                  <div className="mt-8 flex items-center justify-between rounded-[32px] bg-flyer-emerald px-10 py-8 text-white">
                     <div>
                       <p className="text-xl font-semibold tracking-widest text-white/75 uppercase">
                         Agenda tu visita hoy
@@ -508,7 +508,7 @@ export function FlyerStudio({ property, agent }: { property: Property; agent: Ag
                       <p className="mt-1 text-4xl font-bold">{agent.full_name}</p>
                       {agent.agency_name && <p className="mt-1 text-2xl text-white/80">{agent.agency_name}</p>}
                     </div>
-                    <div className="flex items-center gap-3 rounded-2xl bg-white px-7 py-4 text-3xl font-extrabold text-emerald tabular-nums">
+                    <div className="flex items-center gap-3 rounded-2xl bg-flyer-surface px-7 py-4 text-3xl font-extrabold text-flyer-emerald tabular-nums">
                       <MessageCircle className="h-8 w-8 shrink-0" aria-hidden="true" />
                       <span>{phoneDisplay}</span>
                     </div>

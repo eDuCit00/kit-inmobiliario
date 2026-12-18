@@ -54,14 +54,14 @@ export function CatalogView({ properties }: { properties: Property[] }) {
                 onClick={() => setFilter(key)}
                 className={`inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-full px-4 py-2 text-sm font-semibold transition-colors ${
                   active
-                    ? "bg-emerald text-white"
-                    : "border border-sand bg-white text-ink hover:border-emerald/40 hover:bg-paper"
+                    ? "bg-accent text-on-accent"
+                    : "border border-sand bg-surface text-ink hover:border-emerald/40 hover:bg-paper"
                 }`}
               >
                 <span>{label}</span>
                 <span
                   className={`rounded-full px-2 py-0.5 text-xs tabular-nums ${
-                    active ? "bg-white/20 text-white" : "bg-paper text-stone"
+                    active ? "bg-on-accent/20 text-on-accent" : "bg-paper text-stone"
                   }`}
                 >
                   {count}
@@ -79,7 +79,7 @@ export function CatalogView({ properties }: { properties: Property[] }) {
 
       {/* Property grid or empty state */}
       {filtered.length === 0 ? (
-        <div className="mt-8 flex flex-col items-center justify-center rounded-3xl border border-sand bg-white px-6 py-16 text-center">
+        <div className="mt-8 flex flex-col items-center justify-center rounded-3xl border border-sand bg-surface px-6 py-16 text-center">
           <div className="mb-4 inline-flex h-12 w-12 items-center justify-center rounded-2xl bg-emerald-soft text-emerald">
             <Building2 className="h-6 w-6" aria-hidden="true" />
           </div>
@@ -97,7 +97,7 @@ export function CatalogView({ properties }: { properties: Property[] }) {
             <button
               type="button"
               onClick={() => setFilter("all")}
-              className="mt-5 inline-flex min-h-11 cursor-pointer items-center rounded-xl bg-emerald px-5 py-2.5 text-sm font-semibold text-white hover:bg-emerald-dark"
+              className="mt-5 inline-flex min-h-11 cursor-pointer items-center rounded-xl bg-accent px-5 py-2.5 text-sm font-semibold text-on-accent hover:bg-accent-hover"
             >
               Ver todas las propiedades
             </button>

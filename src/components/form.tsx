@@ -1,7 +1,7 @@
 import type { ComponentProps, ReactNode } from "react";
 
 const control =
-  "min-h-11 w-full rounded-xl border border-sand bg-white px-3.5 py-2.5 text-sm text-ink placeholder:text-stone/70 transition-colors focus:border-emerald focus:outline-none focus:ring-2 focus:ring-emerald/15 disabled:cursor-not-allowed disabled:opacity-60";
+  "min-h-11 w-full rounded-xl border border-sand bg-surface px-3.5 py-2.5 text-sm text-ink placeholder:text-stone/70 transition-colors focus:border-emerald focus:outline-none focus:ring-2 focus:ring-emerald/15 aria-invalid:border-clay aria-invalid:focus:border-clay aria-invalid:focus:ring-clay/15 disabled:cursor-not-allowed disabled:opacity-60";
 
 export function Field({
   label,
@@ -44,10 +44,10 @@ export function Textarea({ className = "", rows = 4, ...props }: ComponentProps<
 type ButtonVariant = "primary" | "secondary" | "ghost" | "danger";
 
 const VARIANTS: Record<ButtonVariant, string> = {
-  primary: "bg-emerald text-white hover:bg-emerald-dark border border-emerald",
-  secondary: "bg-white text-ink hover:bg-paper border border-sand",
+  primary: "bg-accent text-on-accent hover:bg-accent-hover border border-accent",
+  secondary: "bg-surface text-ink hover:bg-paper border border-sand",
   ghost: "bg-transparent text-ink hover:bg-sand/40 border border-transparent",
-  danger: "bg-clay text-white hover:bg-clay/90 border border-clay",
+  danger: "bg-danger text-on-accent hover:bg-danger/90 border border-danger",
 };
 
 export function Button({

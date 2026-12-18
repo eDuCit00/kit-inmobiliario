@@ -11,7 +11,7 @@ export function PropertyCard({ property, preload = false }: { property: Property
   return (
     <Link
       href={`/p/${property.slug}`}
-      className="group flex flex-col overflow-hidden rounded-2xl border border-sand bg-white transition-colors hover:border-emerald/40"
+      className="group flex flex-col overflow-hidden rounded-2xl border border-sand bg-surface transition-colors hover:border-emerald/40"
     >
       <div className="relative aspect-[4/3] w-full overflow-hidden bg-emerald-soft">
         {cover ? (

@@ -1,5 +1,11 @@
 # Reglas para Google Antigravity
 
+## Reglas de UX Inmobiliaria y Tema
+- Toda pantalla y componente nuevo debe soportar Modo Claro y Modo Oscuro usando exclusivamente los tokens semánticos de `src/app/globals.css` (nunca colores hardcodeados como `bg-white` o `text-black`).
+- Los campos de contraseña siempre incluyen botón accesible para mostrar/ocultar (`Eye`/`EyeOff`), y todo registro exige confirmación de contraseña.
+- Todo elemento interactivo móvil debe tener área táctil mínima de `44×44px` (`min-h-11`).
+- El lienzo de exportación de `flyer-studio.tsx` usa sus propios tokens fijos y nunca depende del modo oscuro de la UI.
+
 ## Antes de editar
 1. Lee completos `SPEC.md` (contrato) y `HANDOFF.md` (estado y pendientes). Siempre, en cada sesión.
 2. Si algo del contrato no alcanza para la UI, **pregunta**. No lo cambies ni inventes campos.

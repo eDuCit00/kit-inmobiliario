@@ -1,6 +1,7 @@
 import { ArrowLeft, ArrowRight, Sparkles } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
+import { ThemeToggle } from "@/components/theme";
 import { safeNext } from "@/lib/safe-next";
 import { getBackend } from "@/lib/supabase/config";
 import { LoginForm } from "./login-form";
@@ -23,11 +24,14 @@ export default async function LoginPage({ searchParams }: Props) {
           <ArrowLeft className="h-4 w-4" aria-hidden="true" />
           Volver al inicio
         </Link>
-        <span className="font-serif text-lg font-semibold text-emerald">Kit Inmobiliario</span>
+        <div className="flex items-center gap-3">
+          <span className="font-serif text-lg font-semibold text-emerald">Kit Inmobiliario</span>
+          <ThemeToggle />
+        </div>
       </header>
 
       <main className="mx-auto flex w-full max-w-md flex-1 flex-col justify-center px-4 pb-16 sm:px-6">
-        <div className="rounded-3xl border border-sand bg-white p-6 sm:p-8">
+        <div className="rounded-3xl border border-sand bg-surface p-6 sm:p-8">
           <div className="mb-6">
             <p className="text-xs font-semibold tracking-widest text-emerald uppercase">Cuenta de agente</p>
             <h1 className="mt-1.5 font-serif text-3xl font-semibold text-ink">Tu kit de ventas listo en segundos</h1>
@@ -66,7 +70,7 @@ export default async function LoginPage({ searchParams }: Props) {
               </div>
               <Link
                 href="/dashboard"
-                className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-emerald px-4 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-emerald-dark"
+                className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-accent px-4 py-2.5 text-sm font-semibold text-on-accent transition-colors hover:bg-accent-hover"
               >
                 Entrar al panel demo
                 <ArrowRight className="h-4 w-4" aria-hidden="true" />

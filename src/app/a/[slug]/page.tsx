@@ -3,6 +3,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { CatalogShareButton, CatalogView } from "@/components/catalog-view";
+import { ThemeToggle } from "@/components/theme";
 import { AgentAvatar } from "@/components/ui";
 import { whatsappLink } from "@/lib/format";
 import { getPublicCatalog } from "@/lib/server/public";
@@ -39,8 +40,9 @@ export default async function CatalogPage({ params }: Props) {
   return (
     <div className="flex min-h-dvh flex-col bg-paper text-ink">
       {/* Link-in-bio editorial header */}
-      <header className="border-b border-sand bg-white">
-        <div className="mx-auto max-w-6xl px-4 py-8 sm:px-6 sm:py-10">
+      <header className="border-b border-sand bg-surface">
+        <div className="relative mx-auto max-w-6xl px-4 py-8 sm:px-6 sm:py-10">
+          <ThemeToggle className="absolute top-3 right-4 sm:right-6" />
           <div className="flex flex-col items-center text-center sm:flex-row sm:items-center sm:justify-between sm:text-left">
             <div className="flex flex-col items-center gap-4 sm:flex-row">
               <AgentAvatar name={agent.full_name} avatarUrl={agent.avatar_url} size="lg" />
@@ -63,7 +65,7 @@ export default async function CatalogPage({ params }: Props) {
                   href={contact}
                   target="_blank"
                   rel="noreferrer"
-                  className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-emerald px-5 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-emerald-dark sm:w-auto"
+                  className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-accent px-5 py-2.5 text-sm font-semibold text-on-accent transition-colors hover:bg-accent-hover sm:w-auto"
                 >
                   <MessageCircle className="h-4 w-4 shrink-0" aria-hidden="true" />
                   Escribir por WhatsApp

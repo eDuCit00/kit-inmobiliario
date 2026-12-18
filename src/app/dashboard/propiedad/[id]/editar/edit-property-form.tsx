@@ -162,7 +162,7 @@ export function EditPropertyForm({ property }: { property: Property }) {
 
   return (
     <div className="flex flex-col gap-6">
-      <form onSubmit={onSubmit} className="flex flex-col gap-5 rounded-3xl border border-sand bg-white p-5 sm:p-7">
+      <form onSubmit={onSubmit} className="flex flex-col gap-5 rounded-3xl border border-sand bg-surface p-5 sm:p-7">
         <h1 className="font-serif text-2xl font-semibold text-ink">Editar datos y fotos</h1>
 
         {/* Photos */}
@@ -194,7 +194,7 @@ export function EditPropertyForm({ property }: { property: Property }) {
                 >
                   <Image src={src} alt={`Foto ${index + 1}`} fill sizes="160px" className="object-cover" />
                   {index === 0 && (
-                    <span className="absolute top-1.5 left-1.5 rounded-full bg-emerald px-2 py-0.5 text-[10px] font-semibold text-white">
+                    <span className="absolute top-1.5 left-1.5 rounded-full bg-accent px-2 py-0.5 text-[10px] font-semibold text-on-accent">
                       Portada
                     </span>
                   )}
@@ -202,7 +202,7 @@ export function EditPropertyForm({ property }: { property: Property }) {
                     type="button"
                     onClick={() => removePhoto(index)}
                     aria-label={`Quitar foto ${index + 1}`}
-                    className="absolute top-1.5 right-1.5 inline-flex h-7 w-7 cursor-pointer items-center justify-center rounded-full bg-ink/75 text-white hover:bg-clay"
+                    className="absolute top-1.5 right-1.5 inline-flex h-7 w-7 cursor-pointer items-center justify-center rounded-full bg-scrim/75 text-on-accent hover:bg-danger"
                   >
                     <X className="h-3.5 w-3.5" />
                   </button>
@@ -212,7 +212,7 @@ export function EditPropertyForm({ property }: { property: Property }) {
                       disabled={index === 0}
                       onClick={() => movePhoto(index, -1)}
                       aria-label="Mover a la izquierda"
-                      className="inline-flex h-7 w-7 cursor-pointer items-center justify-center rounded-full bg-white/90 text-ink disabled:opacity-30"
+                      className="inline-flex h-7 w-7 cursor-pointer items-center justify-center rounded-full bg-surface/90 text-ink disabled:opacity-30"
                     >
                       <ArrowLeft className="h-3.5 w-3.5" />
                     </button>
@@ -221,7 +221,7 @@ export function EditPropertyForm({ property }: { property: Property }) {
                       disabled={index === photos.length - 1}
                       onClick={() => movePhoto(index, 1)}
                       aria-label="Mover a la derecha"
-                      className="inline-flex h-7 w-7 cursor-pointer items-center justify-center rounded-full bg-white/90 text-ink disabled:opacity-30"
+                      className="inline-flex h-7 w-7 cursor-pointer items-center justify-center rounded-full bg-surface/90 text-ink disabled:opacity-30"
                     >
                       <ArrowRight className="h-3.5 w-3.5" />
                     </button>
@@ -336,7 +336,7 @@ export function EditPropertyForm({ property }: { property: Property }) {
       </form>
 
       {/* AI Copy management */}
-      <section className="rounded-3xl border border-sand bg-white p-5 sm:p-7">
+      <section className="rounded-3xl border border-sand bg-surface p-5 sm:p-7">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-2">
             <Sparkles className="h-5 w-5 text-emerald" aria-hidden="true" />
@@ -365,7 +365,7 @@ export function EditPropertyForm({ property }: { property: Property }) {
                   aria-selected={activeTab === key}
                   onClick={() => setActiveTab(key)}
                   className={`min-h-11 cursor-pointer rounded-lg px-2 text-xs font-semibold sm:text-sm ${
-                    activeTab === key ? "bg-emerald text-white" : "text-stone hover:text-ink"
+                    activeTab === key ? "bg-accent text-on-accent" : "text-stone hover:text-ink"
                   }`}
                 >
                   {label}
