@@ -1,8 +1,10 @@
+import { createServer, type IncomingHttpHeaders } from "node:http";
+import type { AddressInfo } from "node:net";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { formatPrice, whatsappLink } from "@/lib/format";
 import { safeNext } from "@/lib/safe-next";
 import { createPropertySchema, updateAgentSchema, updatePropertySchema } from "@/lib/schemas";
-import { createSignedUploads, isOwnImageUrl } from "@/lib/server/r2";
+import { createSignedUploads, deleteImages, isOwnImageUrl, ownImageKey } from "@/lib/server/r2";
 import { propertySlug } from "@/lib/server/slug";
 
 const AGENT = "11111111-1111-4111-8111-111111111111";
@@ -104,6 +106,53 @@ describe("R2", () => {
     await expect(createSignedUploads(AGENT, [{ content_type: "image/webp", size: 1 }])).rejects.toMatchObject({
       code: "STORAGE_NOT_CONFIGURED",
     });
+  });
+
+  it("obtiene la clave del objeto solo de URLs propias", () => {
+    configure();
+    const key = `agents/${AGENT}/22222222-2222-4222-8222-222222222222.jpg`;
+    expect(ownImageKey(AGENT, `https://fotos.test/${key}`)).toBe(key);
+    expect(ownImageKey(AGENT, "https://images.unsplash.com/photo-1")).toBeNull();
+  });
+
+  /** R2 falso en un puerto libre: guarda cada petición y responde con `status`. */
+  async function withFakeR2(status: number, run: () => Promise<void>) {
+    const requests: { method?: string; url?: string; headers: IncomingHttpHeaders }[] = [];
+    const server = createServer((req, res) => {
+      requests.push({ method: req.method, url: req.url, headers: req.headers });
+      res.writeHead(status).end();
+    });
+    await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
+    configure();
+    vi.stubEnv("R2_ENDPOINT", `http://127.0.0.1:${(server.address() as AddressInfo).port}`);
+    try {
+      await run();
+    } finally {
+      server.close();
+    }
+    return requests;
+  }
+
+  it("borra con un DELETE firmado por foto y sin cabeceras de checksum", async () => {
+    const requests = await withFakeR2(204, () => deleteImages(["agents/x/a.webp", "agents/x/b.jpg"]));
+    expect(requests.map(({ method, url = "" }) => `${method} ${url.split("?")[0]}`).sort()).toEqual([
+      "DELETE /fotos/agents/x/a.webp",
+      "DELETE /fotos/agents/x/b.jpg",
+    ]);
+    for (const { headers } of requests) {
+      expect(headers.authorization).toMatch(/^AWS4-HMAC-SHA256 /);
+      expect(Object.keys(headers).filter((name) => /checksum|content-md5/.test(name))).toEqual([]);
+    }
+  });
+
+  it("si R2 rechaza el borrado, no lanza: lo registra", async () => {
+    const log = vi.spyOn(console, "error").mockImplementation(() => {});
+    try {
+      await withFakeR2(403, () => deleteImages(["agents/x/a.webp"]));
+      expect(log.mock.calls.flat().map(String).join("\n")).toContain("no se pudieron borrar 1 de 1 fotos");
+    } finally {
+      log.mockRestore();
+    }
   });
 });
 

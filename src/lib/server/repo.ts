@@ -2,6 +2,7 @@ import "server-only";
 import type {
   Agent,
   CreatePropertyInput,
+  Plan,
   Property,
   PropertyStatus,
   PublicAgent,
@@ -14,6 +15,9 @@ export class SlugTakenError extends Error {
   override name = "SlugTakenError";
 }
 
+/** Resultado de pedir un cupo de IA. Sin cupo, `plan` sirve para el mensaje (null si no se pudo saber). */
+export type AiCopyReservation = { reserved: true; id: string } | { reserved: false; plan: Plan | null };
+
 /** Datos del agente con sesión. Toda operación queda limitada a sus propias filas. */
 export interface AgentRepo {
   getAgent(): Promise<Agent | null>;
@@ -24,6 +28,10 @@ export interface AgentRepo {
   insertProperty(input: CreatePropertyInput & { slug: string }): Promise<Property>;
   updateProperty(id: string, patch: UpdatePropertyInput): Promise<Property | null>;
   deleteProperty(id: string): Promise<boolean>;
+  /** Reserva una generación de IA si queda cupo en las últimas 24 horas. */
+  reserveAiCopy(): Promise<AiCopyReservation>;
+  /** Devuelve el cupo de una generación que falló. */
+  releaseAiCopy(id: string): Promise<void>;
 }
 
 /** Lo que ve cualquier visitante: solo propiedades activas. */

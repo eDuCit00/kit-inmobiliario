@@ -12,6 +12,12 @@ export const MAX_PHOTOS = 10;
 export const MAX_UPLOAD_BYTES = 2 * 1024 * 1024;
 export const FREE_ACTIVE_LIMIT = 2;
 
+export const PLANS = ["free", "pro"] as const;
+export type Plan = (typeof PLANS)[number];
+
+/** Generaciones de IA permitidas cada 24 horas. Debe coincidir con supabase/migrations/002_ai_rate_limit.sql. */
+export const AI_DAILY_LIMITS: Record<Plan, number> = { free: 5, pro: 50 };
+
 export const aiCopySchema = z.strictObject({
   whatsapp: z.string().trim().min(1).max(5000),
   portal: z.string().trim().min(1).max(5000),
@@ -115,7 +121,7 @@ export type PublicAgent = {
   avatar_url: string | null;
 };
 
-export type Agent = PublicAgent & { plan: "free" | "pro"; created_at: string };
+export type Agent = PublicAgent & { plan: Plan; created_at: string };
 
 export type Property = CreatePropertyInput & {
   id: string;
@@ -138,6 +144,7 @@ export const API_ERROR_CODES = [
   "PLAN_LIMIT_REACHED",
   "NOT_FOUND",
   "AI_RATE_LIMITED",
+  "AI_RATE_LIMIT_REACHED",
   "INTERNAL_ERROR",
   "AI_FAILED",
   "AI_NOT_CONFIGURED",

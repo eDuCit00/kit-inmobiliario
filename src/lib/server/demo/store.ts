@@ -1,16 +1,20 @@
 import "server-only";
 import { randomUUID } from "node:crypto";
-import type { Agent, Property, PublicAgent } from "../../schemas";
+import { AI_DAILY_LIMITS, type Agent, type Property, type PublicAgent } from "../../schemas";
 import { SlugTakenError, type AgentRepo, type PublicRepo } from "../repo";
 import { DEMO_AGENT, DEMO_PROPERTIES } from "./data";
 
-type State = { agent: Agent; properties: Property[] };
+type State = { agent: Agent; properties: Property[]; aiCopyUsage: { id: string; at: number }[] };
+
+const DAY_MS = 24 * 60 * 60 * 1000;
 
 // En globalThis para que páginas y endpoints compartan datos y sobrevivan a la recarga en caliente.
 const holder = globalThis as typeof globalThis & { __kitDemo?: State };
 
 function state(): State {
-  holder.__kitDemo ??= structuredClone({ agent: DEMO_AGENT, properties: DEMO_PROPERTIES });
+  holder.__kitDemo ??= structuredClone({ agent: DEMO_AGENT, properties: DEMO_PROPERTIES, aiCopyUsage: [] });
+  // Un estado creado por una versión anterior durante la recarga en caliente no trae este campo.
+  holder.__kitDemo.aiCopyUsage ??= [];
   return holder.__kitDemo;
 }
 
@@ -59,6 +63,21 @@ export const demoAgentRepo: AgentRepo = {
     if (index < 0) return false;
     properties.splice(index, 1);
     return true;
+  },
+  async reserveAiCopy() {
+    const current = state();
+    const since = Date.now() - DAY_MS;
+    current.aiCopyUsage = current.aiCopyUsage.filter((usage) => usage.at > since);
+    if (current.aiCopyUsage.length >= AI_DAILY_LIMITS[current.agent.plan]) {
+      return { reserved: false, plan: current.agent.plan };
+    }
+    const id = randomUUID();
+    current.aiCopyUsage.push({ id, at: Date.now() });
+    return { reserved: true, id };
+  },
+  async releaseAiCopy(id) {
+    const current = state();
+    current.aiCopyUsage = current.aiCopyUsage.filter((usage) => usage.id !== id);
   },
 };
 

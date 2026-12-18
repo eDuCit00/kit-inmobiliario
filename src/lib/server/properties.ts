@@ -4,6 +4,7 @@ import { FREE_ACTIVE_LIMIT, type CreatePropertyInput, type Property, type Update
 import { getOwnAgent } from "./agents";
 import type { Session } from "./auth";
 import { ApiError } from "./errors";
+import { deleteUnusedImages } from "./image-cleanup";
 import { isOwnImageUrl } from "./r2";
 import { SlugTakenError } from "./repo";
 import { propertySlug } from "./slug";
@@ -58,10 +59,15 @@ export async function updateProperty(
 
   const updated = await session.repo.updateProperty(id, patch);
   if (!updated) throw new ApiError("NOT_FOUND");
+  if (patch.photos) {
+    const kept = new Set(updated.photos);
+    await deleteUnusedImages(session, current.photos.filter((url) => !kept.has(url)));
+  }
   return updated;
 }
 
 export async function deleteProperty(session: Session, id: string): Promise<void> {
-  await getOwnProperty(session, id);
+  const { photos } = await getOwnProperty(session, id);
   if (!(await session.repo.deleteProperty(id))) throw new ApiError("NOT_FOUND");
+  await deleteUnusedImages(session, photos);
 }

@@ -16,6 +16,7 @@ const DEFAULTS: Record<ApiErrorCode, { status: number; message: string }> = {
   },
   NOT_FOUND: { status: 404, message: "No encontramos lo que buscas." },
   AI_RATE_LIMITED: { status: 429, message: "Hay mucha demanda en este momento. Inténtalo en un minuto." },
+  AI_RATE_LIMIT_REACHED: { status: 429, message: "Alcanzaste tu límite diario de generaciones." },
   INTERNAL_ERROR: { status: 500, message: "Algo salió mal. Inténtalo de nuevo." },
   AI_FAILED: { status: 502, message: "No pudimos generar los textos. Inténtalo de nuevo." },
   AI_NOT_CONFIGURED: { status: 503, message: "El generador de textos no está configurado." },
@@ -33,8 +34,10 @@ export class ApiError extends Error {
   constructor(
     readonly code: ApiErrorCode,
     readonly details?: Details,
+    /** Sustituye al mensaje por defecto del código. */
+    message?: string,
   ) {
-    super(DEFAULTS[code].message);
+    super(message ?? DEFAULTS[code].message);
     this.status = DEFAULTS[code].status;
   }
 }

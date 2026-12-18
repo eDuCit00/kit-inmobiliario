@@ -23,6 +23,12 @@ Micro-SaaS para agentes inmobiliarios independientes de LATAM. Un agente registr
 - Si un agente baja de `pro` a `free` conserva sus activas, pero no puede crear ni reactivar hasta tener menos de 2.
 - El agente no puede cambiar su propio `plan`. Solo `service_role` (panel de Supabase o un futuro webhook de pago).
 
+### Tope diario de IA
+
+- `POST /api/generate-copy` admite **5** generaciones en `free` y **50** en `pro` en las últimas 24 horas. Es una ventana móvil: cada generación deja de contar 24 horas después de hecha. Constante `AI_DAILY_LIMITS` en `src/lib/schemas.ts`; la hace cumplir la función `reserve_ai_copy_usage()` de la base de datos.
+- Sin cupo responde `429 AI_RATE_LIMIT_REACHED` **sin llamar a Gemini**.
+- Solo cuentan las generaciones exitosas. El cupo se reserva antes de llamar a Gemini (así las peticiones simultáneas no superan el tope) y se devuelve si la generación falla. Una entrada inválida tampoco consume cupo.
+
 ## 3. Base de datos
 
 Fuente: `supabase/migrations/001_init.sql`.
@@ -62,6 +68,21 @@ Fuente: `supabase/migrations/001_init.sql`.
 | `status` | text | `'active' \| 'sold'`, default `'active'` |
 | `created_at` | timestamptz | default `now()` |
 
+### `ai_copy_usage`
+
+Una fila por generación de IA exitosa o en curso. Fuente: `supabase/migrations/002_ai_rate_limit.sql`.
+
+| Columna | Tipo | Reglas |
+|---|---|---|
+| `id` | uuid | PK, default `gen_random_uuid()` |
+| `agent_id` | uuid | not null, FK `agents(id)` on delete cascade |
+| `created_at` | timestamptz | default `now()`. Índice `(agent_id, created_at desc)` |
+
+| Función | Quién | Qué hace |
+|---|---|---|
+| `reserve_ai_copy_usage()` | `authenticated` | Bloquea al agente, cuenta sus filas de 24 h e inserta una. Devuelve el `id`. Sin cupo lanza `AI_RATE_LIMIT_REACHED` con el plan en `DETAIL` |
+| `release_ai_copy_usage(id)` | `authenticated` | Borra esa reserva si es del agente. La API la llama cuando la generación falla |
+
 ### RLS y permisos
 
 | Quién | `agents` | `properties` |
@@ -72,6 +93,7 @@ Fuente: `supabase/migrations/001_init.sql`.
 - La fila de `agents` la crea un trigger al registrarse el usuario y se borra en cascada con él. No hay insert ni delete desde el cliente.
 - `id`, `agent_id`, `slug` y `created_at` no se pueden editar (permisos por columna).
 - Como anónimo, `select('*')` sobre `agents` falla por `plan`: pedir columnas explícitas.
+- `ai_copy_usage`: nadie la lee ni la escribe directamente (RLS sin políticas y sin permisos para `anon` ni `authenticated`). Solo se usa con las dos funciones de arriba. Si el agente pudiera leer los `id`, podría liberar con la anon key sus reservas en curso y superar el tope.
 
 ## 4. Rutas
 
@@ -120,7 +142,8 @@ JSON en ambos sentidos. Desde el navegador conviene usar `apiFetch` (`src/lib/cl
 | 401 | `UNAUTHENTICATED` | todos |
 | 403 | `PLAN_LIMIT_REACHED` | `POST /api/properties`, `PATCH /api/properties/[id]` |
 | 404 | `NOT_FOUND` | propiedad inexistente **o de otro agente** |
-| 429 | `AI_RATE_LIMITED` | `generate-copy` |
+| 429 | `AI_RATE_LIMITED` | `generate-copy`: Gemini está saturado; reintentar en un minuto |
+| 429 | `AI_RATE_LIMIT_REACHED` | `generate-copy`: el agente agotó su cupo diario (§2). `message` indica el límite de su plan |
 | 500 | `INTERNAL_ERROR` | todos |
 | 502 | `AI_FAILED` | `generate-copy`: fallo del proveedor o respuesta con formato inválido |
 | 503 | `AI_NOT_CONFIGURED` | `generate-copy` sin `GEMINI_API_KEY` |
@@ -165,7 +188,7 @@ Al menos un campo:
 { "full_name": "Sofía Mendoza", "whatsapp_number": "+51900000000", "agency_name": "Mendoza Propiedades", "avatar_url": null }
 ```
 - `full_name`: 2 a 120. `whatsapp_number`: con código de país; se aceptan espacios, guiones y paréntesis, y se guarda como E.164. `agency_name`: string o `null`.
-- `avatar_url`: `null`, la actual, o una `public_url` obtenida de `POST /api/upload-url`.
+- `avatar_url`: `null`, la actual, o una `public_url` obtenida de `POST /api/upload-url`. Al cambiarlo o quitarlo, el anterior se borra de R2 (ver §5.8).
 
 **200** `{ "agent": Agent }`
 
@@ -194,10 +217,14 @@ Query opcional `?status=active|sold`. Solo las propias, más recientes primero.
 
 ### 5.8 `PATCH /api/properties/[id]`
 Cualquier subconjunto no vacío de los campos del `POST`. `photos` reemplaza el array completo (sirve para reordenar o quitar) y acepta también las URLs que ya tenía. El `slug` no cambia.
+
+Las fotos que se quitan se borran de R2 después de guardar, salvo que sigan en otra propiedad del agente o en su avatar. Solo se borran imágenes subidas por el propio agente (nunca URLs externas). Si R2 falla, la respuesta no cambia y el archivo queda huérfano (se registra `[r2]` en los logs).
 **200** `{ "property": Property }` · **403** `PLAN_LIMIT_REACHED` al pasar de `sold` a `active` · **404**
 
 ### 5.9 `DELETE /api/properties/[id]`
 **204** sin cuerpo · **404** `NOT_FOUND`
+
+También borra de R2 las fotos de la propiedad, con las mismas reglas que §5.8.
 
 ### 5.10 `POST /api/upload-url`
 ```json
@@ -232,6 +259,12 @@ Obligatorios: `operation, property_type, price, currency, district`.
 ```json
 { "copy": { "whatsapp": "...", "portal": "...", "tiktok_script": "..." } }
 ```
+**429** `AI_RATE_LIMIT_REACHED` (cupo diario agotado, §2):
+```json
+{ "error": { "code": "AI_RATE_LIMIT_REACHED", "message": "Alcanzaste tu límite diario de 5 generaciones en el plan gratis. Vuelve mañana o mejora a Pro." } }
+```
+En `pro` el mensaje es "Alcanzaste tu límite diario de 50 generaciones en el plan Pro. Vuelve mañana.". Las respuestas 4xx y 5xx de este endpoint no consumen cupo.
+
 **No guarda nada**: para conservar el texto, enviarlo como `ai_copy` en `POST` o `PATCH /api/properties`. Puede tardar varios segundos; mostrar estado de carga.
 
 ## 6. Modo demo
@@ -241,6 +274,7 @@ Se activa solo si faltan **las dos** claves públicas de Supabase y `NODE_ENV` n
 - Sesión simulada de `sofia-mendoza` (plan `free`, 2 activas): `/dashboard` abre sin login.
 - `/a/sofia-mendoza`, `/p/depa-miraflores-2d-a4f1` (USD), `/p/depa-jesus-maria-3d-b7c2` (PEN).
 - Los cambios viven en memoria y se pierden al reiniciar el servidor.
+- El tope diario de IA también se aplica, en memoria: 5 generaciones hasta reiniciar el servidor o esperar 24 horas.
 - `POST /api/properties` devuelve `PLAN_LIMIT_REACHED` de entrada. Para probar un alta, marcar antes una propiedad como `sold` o enviar `status: "sold"`.
 - `generate-copy` devuelve un texto de ejemplo si no hay `GEMINI_API_KEY`; `upload-url` responde `STORAGE_NOT_CONFIGURED` si no hay R2.
 

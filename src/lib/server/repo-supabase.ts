@@ -1,7 +1,7 @@
 import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { z } from "zod";
-import { aiCopySchema, CURRENCIES, OPERATIONS, PROPERTY_TYPES, STATUSES } from "../schemas";
+import { aiCopySchema, CURRENCIES, OPERATIONS, PLANS, PROPERTY_TYPES, STATUSES } from "../schemas";
 import type { Agent, Property, PublicAgent } from "../schemas";
 import { ApiError } from "./errors";
 import { SlugTakenError, type AgentRepo, type PublicRepo } from "./repo";
@@ -16,7 +16,7 @@ const publicAgentRow = z.object({
 }) satisfies z.ZodType<PublicAgent>;
 
 const agentRow = publicAgentRow.extend({
-  plan: z.enum(["free", "pro"]),
+  plan: z.enum(PLANS),
   created_at: z.string(),
 }) satisfies z.ZodType<Agent>;
 
@@ -121,6 +121,19 @@ export function supabaseAgentRepo(db: SupabaseClient, agentId: string): AgentRep
         .select("id");
       if (error) fail(error);
       return data.length > 0;
+    },
+    async reserveAiCopy() {
+      const { data, error } = await db.rpc("reserve_ai_copy_usage");
+      if (error?.message === "AI_RATE_LIMIT_REACHED") {
+        // La función manda el plan en DETAIL; PostgREST lo expone como `details`.
+        return { reserved: false, plan: z.enum(PLANS).nullable().catch(null).parse(error.details) };
+      }
+      if (error) fail(error);
+      return { reserved: true, id: z.string().parse(data) };
+    },
+    async releaseAiCopy(id) {
+      const { error } = await db.rpc("release_ai_copy_usage", { p_id: id });
+      if (error) fail(error);
     },
   };
 }

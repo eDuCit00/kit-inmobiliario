@@ -1,6 +1,8 @@
 # HANDOFF.md
 
-**Estado (18-12-2026):** Fase 1 (backend/datos), Fase 2 (UI editorial mobile-first + generador de flyers PNG en navegador) y modo claro/oscuro terminados y verificados. El contrato está en `SPEC.md`.
+**Estado (18-12-2026):** Fase 1 (backend/datos), Fase 2 (UI editorial mobile-first + generador de flyers PNG en navegador), modo claro/oscuro, tope diario de IA y limpieza de fotos en R2 terminados. El contrato está en `SPEC.md`.
+
+> **Antes de desplegar el código actual:** ejecuta `supabase/migrations/002_ai_rate_limit.sql` en el SQL Editor de Supabase. Sin esa migración, `POST /api/generate-copy` responde 500 a todos los usuarios.
 
 ## Empezar
 ```bash
@@ -62,6 +64,26 @@ La cuenta demo ya tiene sus 2 activas: crear otra devuelve `PLAN_LIMIT_REACHED`.
 - `/login` (con Supabase real): contraseñas distintas → error y envío bloqueado; iguales → confirmación y botón habilitado; los ojos alternan cada campo por separado. **No se envió ningún registro** para no crear cuentas en el proyecto real.
 - Para probar el panel con `.env.local` presente: `NEXT_PUBLIC_SUPABASE_URL= NEXT_PUBLIC_SUPABASE_ANON_KEY= SUPABASE_SERVICE_ROLE_KEY= npx next dev` arranca en modo demo sin tocar el archivo.
 
+## Construido (18-12-2026 — Tope de IA y limpieza de R2)
+- **Tope diario de IA** (`SPEC.md` §2): 5 generaciones cada 24 h en `free` y 50 en `pro`, ventana móvil. Sin cupo, `429 AI_RATE_LIMIT_REACHED` con el mensaje del plan y **sin llamar a Gemini**.
+  - Migración `002_ai_rate_limit.sql`: tabla `ai_copy_usage` (índice `(agent_id, created_at desc)`, RLS sin acceso directo) y funciones `reserve_ai_copy_usage()` / `release_ai_copy_usage(id)`.
+  - El cupo se **reserva antes** de llamar a Gemini, con la fila del agente bloqueada: diez peticiones simultáneas con un solo cupo libre dejan pasar solo una. Si Gemini falla o no responde, la reserva se borra: solo cuentan las exitosas. Si la reserva no se puede devolver, el cupo vuelve solo a las 24 h.
+  - Código: `src/lib/server/ai-usage.ts` (`withAiCopyQuota`), `reserveAiCopy`/`releaseAiCopy` en `repo.ts`, `repo-supabase.ts` y `demo/store.ts`.
+  - Formato de error: el mismo de siempre, `{ "error": { "code", "message" } }`. La UI ya muestra `message` con `errorMessage()`, así que el aviso aparece sin tocarla.
+- **Limpieza de fotos en R2** (`SPEC.md` §5.4, §5.8 y §5.9): al quitar fotos de una propiedad, borrarla o cambiar el avatar, se borran de R2 los archivos que ya nadie usa.
+  - Solo archivos subidos por el propio agente (`agents/<id>/<uuid>.webp|jpg`); nunca URLs externas como las de Unsplash del seed.
+  - Antes de borrar se comprueba que la foto no siga en otra propiedad ni en el avatar, porque una misma URL puede estar en varios sitios.
+  - Se borra después de guardar en la base de datos, con un `DeleteObject` por foto (sin checksum) y 5 s de timeout. Si R2 falla, la respuesta al usuario no cambia y queda una línea `[r2] no se pudieron borrar ...` en los logs.
+  - Código: `src/lib/server/image-cleanup.ts` y `deleteImages`/`ownImageKey` en `r2.ts`.
+- **Para Antigravity:** `AI_RATE_LIMIT_REACHED` llega como `ApiRequestError` con ese `code`. Si se quiere un aviso propio (por ejemplo, invitar a Pro como con `PLAN_LIMIT_REACHED`), hay que distinguirlo de `AI_RATE_LIMITED`, que significa que Gemini está saturado y conviene reintentar en un minuto.
+
+## Verificado (18-12-2026 — Tope de IA y limpieza de R2)
+- `npx tsc --noEmit`, `npm run lint`, `npm test` (53/53) y `npm run build` en verde.
+- **SQL en PGlite:** la sexta reserva en `free` y la 51 en `pro` se rechazan con el plan en `DETAIL`; otro agente no se ve afectado; lo de hace más de 24 h no cuenta; solo el dueño libera su reserva; ni `anon` ni `authenticated` leen o escriben `ai_copy_usage` directamente, y `anon` no ejecuta las funciones.
+- **API (demo, Gemini simulado):** 5 generaciones bien y la sexta 429 sin llamar a Gemini; los fallos de Gemini (502) y las entradas inválidas (400) no consumen cupo; `pro` llega a 50; el cupo se recupera a las 24 h exactas.
+- **R2:** con un R2 falso en la propia prueba, el SDK envía un `DELETE /<bucket>/<clave>` firmado (AWS4) y sin cabeceras de checksum; si R2 responde 403 no se lanza error y se registra. En la API: quitar fotos, borrar propiedad y cambiar avatar borran exactamente las fotos que ya nadie usa; con R2 caído la operación responde 204.
+- **No verificado:** la llamada RPC real a través de PostgREST (por eso hay que ejecutar la migración en Supabase y probar una generación) ni el borrado contra el R2 real. El token de R2 debe tener permiso de **escritura**, que incluye borrar.
+
 ## Configurar servicios reales
 1. **Supabase:** crea un proyecto nuevo. Ejecuta `001_init.sql` en el SQL Editor. En Authentication > URL Configuration, pon la URL del sitio y añade `http://localhost:3000/auth/callback` y la de producción a las redirecciones. `seed.sql` es **solo para desarrollo**: crea un usuario con contraseña conocida.
 2. **R2:** crea el bucket, conéctale un dominio público y un token con lectura y escritura solo sobre ese bucket. Agrega esta regla CORS con tus dominios:
@@ -90,9 +112,9 @@ Cada fallo deja una línea `[generate-copy]` en los logs de Vercel con el HTTP y
 - La alternativa JPEG de `compressImage` en Safari.
 
 ## Pendiente antes de lanzar
-- **Límite de uso de `generate-copy` por agente.** Hoy un usuario con sesión puede llamarlo sin tope, y cada llamada tiene costo.
 - Cobro del plan `pro`. Mientras tanto se cambia a mano en el panel de Supabase.
-- Limpieza en R2 de fotos huérfanas: borrar una propiedad o quitar una foto no elimina el archivo.
+- **Fotos huérfanas que aún quedan en R2:** las subidas que nunca se guardan (el agente sube fotos y abandona el formulario) y las de un usuario borrado desde Supabase. Para eso hace falta una tarea periódica que liste el bucket y borre lo que ninguna fila referencia; necesitaría la `service_role` o una Edge Function.
+- La UI no muestra cuántas generaciones de IA quedan. Requeriría un endpoint nuevo (por ejemplo `GET /api/ai-usage`).
 
 ## Notas
 - `AGENTS.md` lo genera `next dev`; conviene dejarlo en el repositorio.

@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
 import { PGlite } from "@electric-sql/pglite";
 import { beforeEach, describe, expect, it } from "vitest";
+import { AI_DAILY_LIMITS } from "@/lib/schemas";
 import { DEMO_AGENT, DEMO_PROPERTIES } from "@/lib/server/demo/data";
 
 const sql = (path: string) => readFileSync(new URL(`../supabase/${path}`, import.meta.url), "utf8");
@@ -54,6 +55,7 @@ beforeEach(async () => {
   db = new PGlite();
   await db.exec(SUPABASE_STUB);
   await db.exec(sql("migrations/001_init.sql"));
+  await db.exec(sql("migrations/002_ai_rate_limit.sql"));
   await signUp(ANA, "Ana Ñúñez Pérez");
   await signUp(LUIS, "Luis Rojas");
 });
@@ -174,4 +176,60 @@ it("el seed carga y coincide con el modo demo", async () => {
   expect(rows.map((r) => ({ ...r, created_at: null }))).toEqual(
     DEMO_PROPERTIES.map((p) => ({ ...p, created_at: null })),
   );
+});
+
+describe("tope diario de IA", () => {
+  const reserve = (who: string) =>
+    as<{ id: string }>(who, "select public.reserve_ai_copy_usage() as id").then((rows) => rows[0]!.id);
+  const release = (who: string, id: string) => as(who, "select public.release_ai_copy_usage($1)", [id]);
+  const used = async (agent: string) =>
+    (await db.query<{ n: number }>("select count(*)::int as n from ai_copy_usage where agent_id = $1", [agent]))
+      .rows[0]!.n;
+
+  it("free: rechaza la sexta en 24 h, con el plan en el detalle, sin afectar a otros", async () => {
+    for (let i = 0; i < AI_DAILY_LIMITS.free; i++) await reserve(ANA);
+    await expect(reserve(ANA)).rejects.toMatchObject({ message: "AI_RATE_LIMIT_REACHED", detail: "free" });
+    expect(await used(ANA)).toBe(AI_DAILY_LIMITS.free);
+    await reserve(LUIS);
+
+    // Lo de hace más de 24 horas ya no cuenta.
+    await db.query("update ai_copy_usage set created_at = now() - interval '24 hours 1 second' where agent_id = $1", [ANA]);
+    await reserve(ANA);
+  });
+
+  it("pro: 50 en 24 h", async () => {
+    await db.query("update agents set plan = 'pro' where id = $1", [ANA]);
+    for (let i = 0; i < AI_DAILY_LIMITS.pro; i++) await reserve(ANA);
+    await expect(reserve(ANA)).rejects.toMatchObject({ message: "AI_RATE_LIMIT_REACHED", detail: "pro" });
+  });
+
+  it("liberar devuelve el cupo, pero solo a su dueño", async () => {
+    const ids: string[] = [];
+    for (let i = 0; i < AI_DAILY_LIMITS.free; i++) ids.push(await reserve(ANA));
+    await release(LUIS, ids[0]!);
+    expect(await used(ANA)).toBe(AI_DAILY_LIMITS.free);
+    await release(ANA, ids[0]!);
+    expect(await used(ANA)).toBe(AI_DAILY_LIMITS.free - 1);
+    await reserve(ANA);
+  });
+
+  it("nadie lee ni escribe la tabla directamente; el anónimo no usa las funciones", async () => {
+    const id = await reserve(ANA);
+    for (const query of [
+      "select * from ai_copy_usage",
+      "delete from ai_copy_usage",
+      "update ai_copy_usage set created_at = now() - interval '2 days'",
+      `insert into ai_copy_usage (agent_id) values ('${ANA}')`,
+    ]) {
+      await expect(as(ANA, query), query).rejects.toThrow(/permission denied/);
+    }
+    await expect(reserve("anon")).rejects.toThrow(/permission denied/);
+    await expect(release("anon", id)).rejects.toThrow(/permission denied/);
+  });
+
+  it("borrar al usuario borra su registro de uso", async () => {
+    await reserve(ANA);
+    await db.query("delete from auth.users where id = $1", [ANA]);
+    expect(await used(ANA)).toBe(0);
+  });
 });

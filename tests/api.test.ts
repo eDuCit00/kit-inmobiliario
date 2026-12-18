@@ -1,6 +1,7 @@
+import { DeleteObjectCommand, S3Client } from "@aws-sdk/client-s3";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import type { ApiErrorBody, Property } from "@/lib/schemas";
-import { DEMO_PROPERTIES } from "@/lib/server/demo/data";
+import { AI_DAILY_LIMITS, type ApiErrorBody, type Property } from "@/lib/schemas";
+import { DEMO_AGENT, DEMO_PROPERTIES } from "@/lib/server/demo/data";
 import { resetDemo } from "@/lib/server/demo/store";
 
 const gemini = vi.hoisted(() => ({ generateContent: vi.fn() }));
@@ -192,6 +193,154 @@ describe("/api/generate-copy", () => {
     gemini.generateContent.mockRejectedValueOnce(new Error("aborted"));
     expect((await post()).status).toBe(504);
     expect(vi.mocked(console.error).mock.calls.flat().map(String).join("\n")).toContain("[generate-copy] Gemini no respondió");
+  });
+});
+
+describe("tope diario de IA en /api/generate-copy", () => {
+  const copy = { whatsapp: "a", portal: "b", tiktok_script: "c" };
+  const post = (body: unknown = input) => copyRoute.POST(request("POST", body));
+  const FREE_MESSAGE =
+    "Alcanzaste tu límite diario de 5 generaciones en el plan gratis. Vuelve mañana o mejora a Pro.";
+
+  beforeEach(() => {
+    vi.stubEnv("GEMINI_API_KEY", "clave");
+    gemini.generateContent.mockResolvedValue({ text: JSON.stringify(copy) });
+  });
+  afterEach(() => {
+    DEMO_AGENT.plan = "free";
+    vi.useRealTimers();
+  });
+
+  it("plan free: 5 generaciones; la sexta responde 429 sin llamar a Gemini", async () => {
+    for (let attempt = 1; attempt <= AI_DAILY_LIMITS.free; attempt++) {
+      const response = await post();
+      expect(response.status, `intento ${attempt}`).toBe(200);
+      expect(await response.json()).toEqual({ copy });
+    }
+
+    const blocked = await post();
+    expect(blocked.status).toBe(429);
+    expect(await errorOf(blocked)).toEqual({ code: "AI_RATE_LIMIT_REACHED", message: FREE_MESSAGE });
+    expect(gemini.generateContent).toHaveBeenCalledTimes(AI_DAILY_LIMITS.free);
+  });
+
+  it("solo cuentan las generaciones exitosas", async () => {
+    gemini.generateContent
+      .mockResolvedValueOnce({ text: "no json" })
+      .mockRejectedValueOnce(new GeminiError({ status: 503, message: "caído" }));
+    expect((await post()).status).toBe(502);
+    expect((await post()).status).toBe(502);
+    expect((await post({ ...input, price: -1 })).status).toBe(400);
+
+    for (let attempt = 1; attempt <= AI_DAILY_LIMITS.free; attempt++) {
+      expect((await post()).status, `intento ${attempt}`).toBe(200);
+    }
+    expect((await post()).status).toBe(429);
+  });
+
+  it("plan pro: 50 generaciones; la 51 responde 429", async () => {
+    DEMO_AGENT.plan = "pro";
+    resetDemo();
+    for (let attempt = 1; attempt <= AI_DAILY_LIMITS.pro; attempt++) {
+      expect((await post()).status, `intento ${attempt}`).toBe(200);
+    }
+
+    const blocked = await post();
+    expect(blocked.status).toBe(429);
+    expect(await errorOf(blocked)).toEqual({
+      code: "AI_RATE_LIMIT_REACHED",
+      message: "Alcanzaste tu límite diario de 50 generaciones en el plan Pro. Vuelve mañana.",
+    });
+    expect(gemini.generateContent).toHaveBeenCalledTimes(AI_DAILY_LIMITS.pro);
+  });
+
+  it("el cupo se recupera 24 horas después de cada generación", async () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date("2026-12-18T10:00:00Z"));
+    for (let attempt = 1; attempt <= AI_DAILY_LIMITS.free; attempt++) await post();
+    expect((await post()).status).toBe(429);
+
+    vi.setSystemTime(new Date("2026-12-19T09:59:59Z"));
+    expect((await post()).status).toBe(429);
+    vi.setSystemTime(new Date("2026-12-19T10:00:01Z"));
+    expect((await post()).status).toBe(200);
+  });
+});
+
+describe("limpieza de fotos en R2", () => {
+  const BASE = "https://fotos.test";
+  const own = (n: number) => `${BASE}/agents/${DEMO_AGENT.id}/0000000${n}-0000-4000-8000-000000000000.webp`;
+  const keyOf = (url: string) => url.slice(BASE.length + 1);
+  const external = "https://images.unsplash.com/photo-1?w=1600";
+  let deleted: string[];
+
+  const create = async (photos: string[]) => {
+    const response = await listRoute.POST(request("POST", { ...input, status: "sold", photos }));
+    return ((await response.json()) as { property: Property }).property.id;
+  };
+  const patchPhotos = (id: string, photos: string[]) =>
+    itemRoute.PATCH(request("PATCH", { photos }), context(id));
+
+  beforeEach(() => {
+    vi.stubEnv("R2_ENDPOINT", "https://cuenta.r2.cloudflarestorage.com");
+    vi.stubEnv("R2_ACCESS_KEY_ID", "id");
+    vi.stubEnv("R2_SECRET_ACCESS_KEY", "secreto");
+    vi.stubEnv("R2_BUCKET", "fotos");
+    vi.stubEnv("R2_PUBLIC_URL", BASE);
+    deleted = [];
+    vi.spyOn(S3Client.prototype, "send").mockImplementation((async (command: DeleteObjectCommand) => {
+      expect(command).toBeInstanceOf(DeleteObjectCommand);
+      expect(command.input.Bucket).toBe("fotos");
+      deleted.push(command.input.Key ?? "");
+      return {};
+    }) as unknown as S3Client["send"]);
+  });
+
+  it("al quitar fotos borra solo las propias que ya nadie usa", async () => {
+    const a = await create([own(1), own(2), external]);
+    await create([own(2)]);
+
+    expect((await patchPhotos(a, [external])).status).toBe(200);
+    expect(deleted).toEqual([keyOf(own(1))]);
+
+    deleted = [];
+    expect((await itemRoute.PATCH(request("PATCH", { price: 1 }), context(a))).status).toBe(200);
+    expect((await patchPhotos(a, [external])).status).toBe(200);
+    expect(deleted).toEqual([]);
+  });
+
+  it("al borrar una propiedad borra sus fotos, salvo las que siguen en otra o en el avatar", async () => {
+    const a = await create([own(1), own(2), own(3), external]);
+    await create([own(2)]);
+    await agentRoute.PATCH(request("PATCH", { avatar_url: own(3) }));
+
+    expect((await itemRoute.DELETE(request("DELETE"), context(a))).status).toBe(204);
+    expect(deleted).toEqual([keyOf(own(1))]);
+  });
+
+  it("al cambiar el avatar borra el anterior", async () => {
+    await agentRoute.PATCH(request("PATCH", { avatar_url: own(1) }));
+    await agentRoute.PATCH(request("PATCH", { avatar_url: own(2) }));
+    await agentRoute.PATCH(request("PATCH", { avatar_url: null }));
+    expect(deleted).toEqual([keyOf(own(1)), keyOf(own(2))]);
+  });
+
+  it("si R2 falla, la operación responde igual y queda registrado", async () => {
+    vi.mocked(S3Client.prototype.send).mockRejectedValue(new Error("R2 no disponible"));
+    const a = await create([own(1)]);
+
+    expect((await itemRoute.DELETE(request("DELETE"), context(a))).status).toBe(204);
+    expect((await itemRoute.GET(request("GET"), context(a))).status).toBe(404);
+    const logged = vi.mocked(console.error).mock.calls.flat().map(String).join("\n");
+    expect(logged).toContain("[r2] no se pudieron borrar 1 de 1 fotos");
+    expect(logged).toContain("R2 no disponible");
+  });
+
+  it("no toca nada si R2 no está configurado", async () => {
+    const a = await create([own(1)]);
+    vi.stubEnv("R2_ENDPOINT", "");
+    expect((await itemRoute.DELETE(request("DELETE"), context(a))).status).toBe(204);
+    expect(S3Client.prototype.send).not.toHaveBeenCalled();
   });
 });
 
