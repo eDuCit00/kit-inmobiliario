@@ -7,7 +7,8 @@ import { getBackend } from "../supabase/config";
 import { ApiError } from "./errors";
 
 const TIMEOUT_MS = 25_000;
-const DEFAULT_MODEL = "gemini-flash-latest";
+// Modelo estable y fijo. Los alias `*-latest` solo existen en la API v1beta, y el SDK usa la v1.
+const DEFAULT_MODEL = "gemini-3.5-flash-lite";
 
 const SYSTEM_PROMPT = `Eres redactor inmobiliario para agentes independientes de Latinoamérica.
 Escribes en español natural de LATAM, cálido y concreto, sin clichés ("oportunidad única", "no te lo pierdas") ni mayúsculas sostenidas.

@@ -57,7 +57,7 @@ La cuenta demo ya tiene sus 2 activas: crear otra devuelve `PLAN_LIMIT_REACHED`.
 Cada fallo deja una línea `[generate-copy]` en los logs de Vercel con el HTTP y el motivo de Google, el modelo y la forma de la clave (prefijo, largo, comillas), nunca la clave. Cómo leerla:
 - `HTTP 400 INVALID_ARGUMENT (API_KEY_INVALID)` con `clave=ni AQ. ni AIza`: el valor configurado no es una clave (comillas, texto de relleno o pegado con el nombre de la variable).
 - `HTTP 401 UNAUTHENTICATED (ACCESS_TOKEN_TYPE_UNSUPPORTED)` con `clave=AQ.`: Google no reconoce esa clave `AQ.`. Una clave recién creada tarda hasta un minuto en activarse. Si sigue, créala de nuevo en AI Studio.
-- `HTTP 404`: el modelo no existe; revisa `GEMINI_MODEL`.
+- `HTTP 404 ... not found for API version v1`: el modelo no existe en la API `v1`, que es la que usa `@google/genai`. Los alias `*-latest` solo existen en `v1beta`. Revisa `GEMINI_MODEL`.
 - `Gemini no respondió en 25 s`: timeout (la UI muestra `AI_TIMEOUT`, no `AI_FAILED`).
 
 ## Verificado y por verificar
@@ -68,7 +68,7 @@ Cada fallo deja una línea `[generate-copy]` en los logs de Vercel con el HTTP y
 - Consultas de `src/lib/server/repo-supabase.ts` contra un proyecto Supabase real.
 - El seed en un proyecto real (el login de `sofia@demo.local`).
 - Subida a R2 con su CORS.
-- Calidad y tiempo de respuesta de Gemini con una clave válida. El alias `gemini-flash-latest` sigue vigente en la documentación de Google (dic-2026) y no tiene fecha de retiro.
+- Calidad de los textos de Gemini en uso real. **Verificado (18-12-2026)** con clave `AQ.` real: el modelo por defecto `gemini-3.5-flash-lite` responde en unos 3 s con los 3 textos válidos. Con datos mínimos tiende a añadir frases genéricas de ubicación, y el guion de TikTok sale algo más corto (37–45 palabras) que lo pedido. `gemini-2.5-flash` ya no está disponible para claves nuevas (404). Los Flash grandes (`gemini-3.6-flash`, `gemini-3.8-flash`) tardaron más de 90 s, por encima del timeout de 25 s.
 - La alternativa JPEG de `compressImage` en Safari.
 
 ## Pendiente antes de lanzar

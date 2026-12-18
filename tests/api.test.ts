@@ -38,7 +38,7 @@ beforeEach(() => {
   resetDemo();
   gemini.generateContent.mockReset();
   vi.spyOn(console, "error").mockImplementation(() => {});
-  for (const name of ["NEXT_PUBLIC_SUPABASE_URL", "NEXT_PUBLIC_SUPABASE_ANON_KEY", "GEMINI_API_KEY", "R2_ENDPOINT"]) {
+  for (const name of ["NEXT_PUBLIC_SUPABASE_URL", "NEXT_PUBLIC_SUPABASE_ANON_KEY", "GEMINI_API_KEY", "GEMINI_MODEL", "R2_ENDPOINT"]) {
     vi.stubEnv(name, "");
   }
 });
@@ -137,6 +137,17 @@ describe("/api/generate-copy", () => {
     expect(await (await post()).json()).toEqual({ copy });
   });
 
+  it("usa un modelo estable que existe en la API v1 del SDK, salvo que GEMINI_MODEL lo cambie", async () => {
+    vi.stubEnv("GEMINI_API_KEY", "clave");
+    gemini.generateContent.mockResolvedValue({ text: JSON.stringify(copy) });
+    await post();
+    expect(gemini.generateContent).toHaveBeenLastCalledWith(expect.objectContaining({ model: "gemini-3.5-flash-lite" }));
+
+    vi.stubEnv("GEMINI_MODEL", "gemini-3.8-flash");
+    await post();
+    expect(gemini.generateContent).toHaveBeenLastCalledWith(expect.objectContaining({ model: "gemini-3.8-flash" }));
+  });
+
   it("traduce los fallos sin filtrar detalles", async () => {
     vi.stubEnv("GEMINI_API_KEY", "clave");
     for (const text of [undefined, "no json", "{}", JSON.stringify({ ...copy, portal: "" })]) {
@@ -170,7 +181,7 @@ describe("/api/generate-copy", () => {
     expect(logged).toContain("[generate-copy]");
     expect(logged).toContain("HTTP 400 INVALID_ARGUMENT (API_KEY_INVALID)");
     expect(logged).toContain("API key not valid");
-    expect(logged).toContain("modelo=gemini-flash-latest");
+    expect(logged).toContain("modelo=gemini-3.5-flash-lite");
     expect(logged).toContain("entre comillas");
     expect(logged).not.toContain("clave-secreta-123");
   });
