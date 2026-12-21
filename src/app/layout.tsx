@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Fraunces, Plus_Jakarta_Sans } from "next/font/google";
 import type { ReactNode } from "react";
+import { Analytics } from "@vercel/analytics/next";
 import { ThemeScript, ThemeSync } from "@/components/theme";
 import { THEME_COLOR } from "@/lib/theme";
 import "./globals.css";
@@ -35,6 +36,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
       <body className="min-h-dvh overflow-x-clip bg-paper font-sans text-ink antialiased">
         <ThemeSync />
         {children}
+        <Analytics />
       </body>
     </html>
   );
