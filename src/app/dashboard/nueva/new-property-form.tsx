@@ -7,6 +7,7 @@ import {
   ExternalLink,
   Image as ImageIcon,
   Loader2,
+  MessageCircle,
   RefreshCw,
   Sparkles,
   Upload,
@@ -19,6 +20,7 @@ import { Button, Field, Input, Select, Textarea } from "@/components/form";
 import { CopyButton, OPERATION_LABELS, PlanLimitModal, PROPERTY_TYPE_LABELS, useOrigin } from "@/components/ui";
 import { ApiRequestError, apiFetch, errorMessage } from "@/lib/client/api";
 import { uploadPhotos } from "@/lib/client/upload-photos";
+import { PRO_UPGRADE_WHATSAPP_URL } from "@/lib/plans";
 import {
   CURRENCIES,
   MAX_PHOTOS,
@@ -61,6 +63,7 @@ export function NewPropertyForm() {
   const [activeTab, setActiveTab] = useState<CopyTab>("whatsapp");
   const [generatingCopy, setGeneratingCopy] = useState(false);
   const [copyError, setCopyError] = useState("");
+  const [copyRateLimited, setCopyRateLimited] = useState(false);
   const origin = useOrigin();
 
   const photosRef = useRef<LocalPhoto[]>([]);
@@ -128,6 +131,7 @@ export function NewPropertyForm() {
   const generateAndSaveCopy = useCallback(async (property: Property) => {
     setGeneratingCopy(true);
     setCopyError("");
+    setCopyRateLimited(false);
     try {
       const { copy } = await apiFetch<{ copy: AiCopy }>("/api/generate-copy", {
         method: "POST",
@@ -150,6 +154,7 @@ export function NewPropertyForm() {
         body: { ai_copy: copy },
       });
     } catch (error) {
+      setCopyRateLimited(error instanceof ApiRequestError && error.code === "AI_RATE_LIMITED");
       setCopyError(errorMessage(error));
     } finally {
       setGeneratingCopy(false);
@@ -579,14 +584,26 @@ export function NewPropertyForm() {
               ) : copyError ? (
                 <div className="mt-5 rounded-2xl border border-clay/30 bg-clay/5 p-4 text-sm text-clay">
                   <p>{copyError}</p>
-                  <Button
-                    type="button"
-                    variant="secondary"
-                    className="mt-3"
-                    onClick={() => void generateAndSaveCopy(createdProperty)}
-                  >
-                    Reintentar generación
-                  </Button>
+                  <div className="mt-3 flex flex-wrap gap-2.5">
+                    {copyRateLimited && (
+                      <a
+                        href={PRO_UPGRADE_WHATSAPP_URL}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-accent px-4 py-2 text-sm font-semibold text-on-accent transition-colors hover:bg-accent-hover"
+                      >
+                        <MessageCircle className="h-4 w-4 shrink-0" aria-hidden="true" />
+                        Mejorar a Pro (50 IA/día)
+                      </a>
+                    )}
+                    <Button
+                      type="button"
+                      variant="secondary"
+                      onClick={() => void generateAndSaveCopy(createdProperty)}
+                    >
+                      Reintentar generación
+                    </Button>
+                  </div>
                 </div>
               ) : aiCopy ? (
                 <div className="mt-5">

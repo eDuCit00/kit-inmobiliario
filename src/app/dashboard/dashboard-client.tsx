@@ -5,6 +5,7 @@ import {
   CheckCircle2,
   ExternalLink,
   Image as ImageIcon,
+  MessageCircle,
   Pencil,
   Plus,
   RotateCcw,
@@ -24,6 +25,7 @@ import {
 } from "@/components/ui";
 import { ApiRequestError, apiFetch, errorMessage } from "@/lib/client/api";
 import { formatPrice } from "@/lib/format";
+import { PRO_UPGRADE_WHATSAPP_URL } from "@/lib/plans";
 import { FREE_ACTIVE_LIMIT, type Agent, type Property } from "@/lib/schemas";
 
 type StatusFilter = "all" | "active" | "sold";
@@ -92,22 +94,27 @@ export function DashboardClient({
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div>
               <p className="text-xs font-semibold tracking-widest text-emerald uppercase">
-                {agent.plan === "free" ? "Plan Gratis" : "Plan Pro"}
+                {agent.plan === "free" ? "Plan Gratis · US$ 0" : "Plan Pro · US$ 9/mes"}
               </p>
               <p className="mt-1 text-lg font-semibold text-ink tabular-nums">
                 {agent.plan === "free"
                   ? `${activeCount} de ${FREE_ACTIVE_LIMIT} propiedades activas en Plan Gratis`
-                  : `${activeCount} propiedades activas sin límite`}
+                  : `${activeCount} propiedades activas ilimitadas`}
               </p>
             </div>
             {agent.plan === "free" && activeCount >= FREE_ACTIVE_LIMIT && (
-              <span className="rounded-full bg-emerald-soft px-3 py-1 text-xs font-semibold text-emerald">
-                Límite alcanzado
-              </span>
+              <a
+                href={PRO_UPGRADE_WHATSAPP_URL}
+                target="_blank"
+                rel="noreferrer"
+                className="rounded-full bg-emerald-soft px-3 py-1 text-xs font-semibold text-emerald transition-colors hover:bg-accent hover:text-on-accent"
+              >
+                Límite alcanzado · Activar Pro
+              </a>
             )}
           </div>
 
-          {agent.plan === "free" && (
+          {agent.plan === "free" ? (
             <div className="mt-3.5">
               <div className="h-2 w-full overflow-hidden rounded-full bg-paper">
                 <div
@@ -116,9 +123,30 @@ export function DashboardClient({
                 />
               </div>
               <p className="mt-2 text-xs text-stone">
-                Las propiedades marcadas como vendidas no consumen tu límite activo.
+                Incluye ficha web pública, 5 generaciones IA al día y flyers PNG. Las propiedades vendidas no consumen
+                tu límite activo.
               </p>
+              <div className="mt-4 flex flex-col gap-3 border-t border-sand/80 pt-3.5 sm:flex-row sm:items-center sm:justify-between">
+                <p className="text-xs leading-relaxed text-stone">
+                  <strong className="font-semibold text-ink">Plan Pro (US$ 9/mes · Perú S/ 33 vía Yape/Plin):</strong>{" "}
+                  propiedades ilimitadas y hasta 50 generaciones IA al día.
+                </p>
+                <a
+                  href={PRO_UPGRADE_WHATSAPP_URL}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="inline-flex min-h-11 shrink-0 items-center justify-center gap-2 rounded-xl bg-accent px-4 py-2 text-sm font-semibold text-on-accent transition-colors hover:bg-accent-hover"
+                >
+                  <MessageCircle className="h-4 w-4 shrink-0" aria-hidden="true" />
+                  Mejorar a Pro
+                </a>
+              </div>
             </div>
+          ) : (
+            <p className="mt-2 text-xs text-stone">
+              Incluye propiedades ilimitadas, ficha web pública, hasta 50 generaciones IA al día y descarga de flyers
+              PNG.
+            </p>
           )}
         </div>
 

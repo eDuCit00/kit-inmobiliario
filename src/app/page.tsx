@@ -15,6 +15,7 @@ import {
 import Image from "next/image";
 import Link from "next/link";
 import { ThemeToggle } from "@/components/theme";
+import { PRO_UPGRADE_WHATSAPP_URL } from "@/lib/plans";
 
 const DEMO_PHOTO = "https://images.unsplash.com/photo-1502672260266-1c1ef2d93688?auto=format&fit=crop&w=1200&q=80";
 
@@ -87,7 +88,8 @@ export default function HomePage() {
             </div>
 
             <p className="mt-4 text-xs text-stone sm:text-sm">
-              Gratis hasta <strong className="font-semibold text-ink">2 propiedades activas</strong> · Sin tarjeta ·{" "}
+              Plan Gratis (<strong className="font-semibold text-ink">US$ 0</strong>): hasta{" "}
+              <strong className="font-semibold text-ink">2 propiedades activas</strong> · Sin tarjeta ·{" "}
               <Link href="/a/sofia-mendoza" className="font-medium text-emerald underline underline-offset-4">
                 Explorar catálogo demo
               </Link>
@@ -263,44 +265,102 @@ export default function HomePage() {
           </div>
         </section>
 
-        {/* Plan Gratis CTA */}
-        <section className="mx-auto max-w-6xl px-4 pb-16 sm:px-6 sm:pb-24">
-          <div className="rounded-3xl bg-accent px-6 py-10 text-on-accent sm:px-10 sm:py-14">
-            <div className="grid grid-cols-1 items-center gap-8 lg:grid-cols-12">
-              <div className="lg:col-span-7">
-                <p className="text-xs font-semibold tracking-widest text-on-accent/75 uppercase">Empieza hoy gratis</p>
-                <h2 className="mt-2 font-serif text-3xl font-semibold sm:text-4xl">
-                  Publica tus primeras 2 propiedades sin pagar nada
-                </h2>
-                <ul className="mt-5 grid grid-cols-1 gap-2.5 text-sm text-on-accent/90 sm:grid-cols-2">
+        {/* Planes */}
+        <section id="planes" className="mx-auto max-w-6xl px-4 pb-16 sm:px-6 sm:pb-24">
+          <div className="mx-auto max-w-2xl text-center">
+            <p className="text-xs font-semibold tracking-widest text-emerald uppercase">Planes claros</p>
+            <h2 className="mt-2 font-serif text-3xl font-semibold text-ink sm:text-4xl">
+              Empieza gratis y escala cuando crezca tu cartera
+            </h2>
+          </div>
+
+          <div className="mt-10 grid grid-cols-1 gap-6 lg:grid-cols-2 lg:gap-8">
+            {/* Plan Gratis */}
+            <div className="flex flex-col justify-between rounded-3xl border border-sand bg-surface p-6 sm:p-8">
+              <div>
+                <p className="text-xs font-semibold tracking-widest text-stone uppercase">Plan Gratis</p>
+                <div className="mt-3 flex items-baseline gap-2">
+                  <span className="text-4xl font-bold tracking-tight text-ink tabular-nums">US$ 0</span>
+                  <span className="text-sm text-stone">para empezar · sin tarjeta</span>
+                </div>
+                <p className="mt-2 text-sm text-stone">
+                  Ideal para probar tu ficha web editorial y compartir tus primeras propiedades por WhatsApp.
+                </p>
+
+                <ul className="mt-6 space-y-3 border-t border-sand pt-6 text-sm text-ink">
                   {[
-                    "Hasta 2 propiedades activas gratis",
-                    "Catálogo personal para Instagram y WhatsApp",
-                    "Textos IA para WhatsApp, portales y TikTok",
-                    "Generador de flyers PNG 4:5 y 9:16",
+                    "Hasta 2 propiedades activas",
+                    "Ficha web pública y catálogo personal",
+                    "5 generaciones IA al día",
+                    "Descarga de flyers PNG (4:5 y 9:16)",
                   ].map((item) => (
-                    <li key={item} className="inline-flex items-center gap-2">
-                      <Check className="h-4 w-4 shrink-0 text-on-accent" aria-hidden="true" />
+                    <li key={item} className="flex items-start gap-2.5">
+                      <Check className="mt-0.5 h-4 w-4 shrink-0 text-emerald" aria-hidden="true" />
                       <span>{item}</span>
                     </li>
                   ))}
                 </ul>
               </div>
 
-              <div className="flex flex-col gap-3 lg:col-span-5 lg:items-end">
+              <div className="mt-8 flex flex-col gap-2.5 sm:flex-row">
                 <Link
                   href="/login"
-                  className="inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-surface px-6 py-3 text-base font-semibold text-emerald transition-colors hover:bg-paper sm:w-auto"
+                  className="inline-flex min-h-12 flex-1 items-center justify-center gap-2 rounded-xl border border-sand bg-paper px-5 py-3 text-sm font-semibold text-ink transition-colors hover:border-emerald/40 hover:bg-emerald-soft/60"
                 >
                   Crear cuenta gratis
-                  <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                  <ArrowRight className="h-4 w-4 text-emerald" aria-hidden="true" />
                 </Link>
                 <Link
                   href="/p/depa-miraflores-2d-a4f1"
-                  className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl border border-on-accent/25 px-6 py-2.5 text-sm font-semibold text-on-accent transition-colors hover:bg-on-accent/10 sm:w-auto"
+                  className="inline-flex min-h-12 items-center justify-center gap-2 rounded-xl px-4 py-3 text-sm font-semibold text-stone transition-colors hover:text-emerald"
                 >
-                  Ver ficha demo primero
+                  Ver ficha demo
                 </Link>
+              </div>
+            </div>
+
+            {/* Plan Pro */}
+            <div className="flex flex-col justify-between rounded-3xl border-2 border-emerald bg-surface p-6 sm:p-8">
+              <div>
+                <div className="flex items-center justify-between gap-2">
+                  <p className="text-xs font-semibold tracking-widest text-emerald uppercase">Plan Pro</p>
+                  <span className="rounded-full bg-emerald-soft px-3 py-1 text-xs font-semibold text-emerald">
+                    Recomendado
+                  </span>
+                </div>
+                <div className="mt-3 flex items-baseline gap-2">
+                  <span className="text-4xl font-bold tracking-tight text-ink tabular-nums">US$ 9</span>
+                  <span className="text-sm text-stone">/ mes</span>
+                </div>
+                <p className="mt-1.5 text-sm font-medium text-emerald">
+                  En Perú: S/ 33/mes vía Yape o Plin
+                </p>
+
+                <ul className="mt-6 space-y-3 border-t border-sand pt-6 text-sm text-ink">
+                  {[
+                    "Propiedades activas ilimitadas",
+                    "Hasta 50 generaciones IA al día",
+                    "Ficha web pública y catálogo personal",
+                    "Descarga de flyers PNG (4:5 y 9:16)",
+                  ].map((item) => (
+                    <li key={item} className="flex items-start gap-2.5">
+                      <Check className="mt-0.5 h-4 w-4 shrink-0 text-emerald" aria-hidden="true" />
+                      <span>{item}</span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+
+              <div className="mt-8">
+                <a
+                  href={PRO_UPGRADE_WHATSAPP_URL}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-accent px-6 py-3 text-base font-semibold text-on-accent transition-colors hover:bg-accent-hover"
+                >
+                  <MessageCircle className="h-5 w-5 shrink-0" aria-hidden="true" />
+                  Mejorar a Pro
+                </a>
               </div>
             </div>
           </div>

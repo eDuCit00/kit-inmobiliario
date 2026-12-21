@@ -1,6 +1,6 @@
 "use client";
 
-import { Bath, BedDouble, Check, Copy, Maximize2, Sparkles, X } from "lucide-react";
+import { Bath, BedDouble, Check, Copy, Maximize2, MessageCircle, Sparkles, X } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 import { useEffect, useEffectEvent, useRef, useState, useSyncExternalStore } from "react";
@@ -23,6 +23,7 @@ export function useCurrentUrl(): string {
   );
 }
 import { formatArea, OPERATION_LABELS } from "@/lib/labels";
+import { PRO_UPGRADE_WHATSAPP_URL } from "@/lib/plans";
 import { FREE_ACTIVE_LIMIT, type Property } from "@/lib/schemas";
 
 // Para los componentes de cliente. Los Server Components deben importarlas de @/lib/labels.
@@ -251,27 +252,39 @@ function PlanLimitDialog({ onClose }: { onClose: () => void }) {
           Alcanzaste el límite del Plan Gratis
         </h2>
         <p className="mt-2 text-sm leading-relaxed text-stone">
-          Tu plan actual incluye hasta{" "}
-          <strong className="font-semibold text-ink">{FREE_ACTIVE_LIMIT} propiedades activas</strong> al mismo tiempo.
-          Puedes marcar una propiedad como vendida para liberar un espacio de inmediato, o pasar al{" "}
-          <strong className="font-semibold text-ink">Plan Pro</strong> para publicar sin límite.
+          Tu <strong className="font-semibold text-ink">Plan Gratis (US$ 0)</strong> incluye hasta{" "}
+          <strong className="font-semibold text-ink">{FREE_ACTIVE_LIMIT} propiedades activas</strong>, ficha web
+          pública, 5 generaciones IA al día y flyers PNG. Marca una propiedad como vendida para liberar espacio o activa
+          el <strong className="font-semibold text-ink">Plan Pro (US$ 9/mes · en Perú S/ 33 vía Yape/Plin)</strong>{" "}
+          con propiedades ilimitadas y hasta 50 generaciones IA al día.
         </p>
 
-        <div className="mt-6 flex flex-col gap-2.5 sm:flex-row">
-          <Link
-            href="/dashboard"
-            onClick={onClose}
-            className="inline-flex min-h-11 flex-1 items-center justify-center rounded-xl bg-accent px-4 py-2.5 text-sm font-semibold text-on-accent transition-colors hover:bg-accent-hover"
+        <div className="mt-6 flex flex-col gap-2.5">
+          <a
+            href={PRO_UPGRADE_WHATSAPP_URL}
+            target="_blank"
+            rel="noreferrer"
+            className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-accent px-4 py-2.5 text-sm font-semibold text-on-accent transition-colors hover:bg-accent-hover"
           >
-            Gestionar mis propiedades
-          </Link>
-          <button
-            type="button"
-            onClick={onClose}
-            className="inline-flex min-h-11 cursor-pointer items-center justify-center rounded-xl border border-sand bg-surface px-4 py-2.5 text-sm font-semibold text-ink transition-colors hover:bg-paper"
-          >
-            Entendido
-          </button>
+            <MessageCircle className="h-4 w-4 shrink-0" aria-hidden="true" />
+            Mejorar a Pro por WhatsApp
+          </a>
+          <div className="flex flex-col gap-2.5 sm:flex-row">
+            <Link
+              href="/dashboard"
+              onClick={onClose}
+              className="inline-flex min-h-11 flex-1 items-center justify-center rounded-xl border border-sand bg-paper px-4 py-2.5 text-sm font-semibold text-ink transition-colors hover:border-emerald/40"
+            >
+              Gestionar propiedades
+            </Link>
+            <button
+              type="button"
+              onClick={onClose}
+              className="inline-flex min-h-11 cursor-pointer items-center justify-center rounded-xl border border-sand bg-surface px-4 py-2.5 text-sm font-semibold text-stone transition-colors hover:bg-paper hover:text-ink"
+            >
+              Entendido
+            </button>
+          </div>
         </div>
       </div>
     </div>
