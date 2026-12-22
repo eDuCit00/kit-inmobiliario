@@ -1,10 +1,10 @@
-# SPEC.md: Kit de Ventas Inmobiliario
+# SPEC.md: Vitri (antes Kit de Ventas Inmobiliario)
 
 Contrato del proyecto. Si el código y este archivo se contradicen, se corrige uno de los dos en el mismo cambio. **Los contratos de API y de base de datos no se modifican sin confirmación.**
 
 ## 1. Producto
 
-Micro-SaaS para agentes inmobiliarios independientes de LATAM. Un agente registra sus propiedades, obtiene una ficha pública por propiedad, un catálogo público propio, textos listos para WhatsApp, portales y TikTok, y (Fase 2) flyers descargables.
+**Vitri** ("Tu vitrina inmobiliaria, lista en minutos."): micro-SaaS para agentes inmobiliarios independientes de LATAM. Un agente registra sus propiedades, obtiene una ficha pública por propiedad, un catálogo público propio, textos listos para WhatsApp, portales y TikTok, y (Fase 2) flyers descargables.
 
 | Fase | Alcance | Responsable |
 |---|---|---|
@@ -285,6 +285,7 @@ Estética editorial inmobiliaria moderna: se parece más a una revista de arquit
 - **Mobile-first a 390px.** La mayoría abre los enlaces desde WhatsApp. Después se adapta a escritorio.
 - **Neutros cálidos** como base, un solo acento (paleta "Esmeralda editorial"). Tokens semánticos en `src/app/globals.css`, con valor claro y oscuro: `paper`, `surface`, `sand`, `stone`, `ink`, `clay`, `emerald`, `emerald-soft`, `accent` (+ `accent-hover`, `on-accent`), `danger`, `chat`. Fijos: `scrim` (velo de modales y fotos). Nada de `bg-white` ni `text-black` en la interfaz; `text-white` solo sobre fotos o `scrim`.
 - **Modo claro y oscuro.** `data-theme` en `<html>`; lo fija antes de pintar el script de `src/components/theme.tsx` (preferencia en `localStorage` con clave `kit-theme`, si no la hay sigue a `prefers-color-scheme`). Selector `ThemeToggle` en la barra superior de cada pantalla.
+- **Marca.** Nombre, tagline, descripción y OpenGraph común en `src/lib/brand.ts` (`BRAND_NAME`, `BRAND_TAGLINE`, `BRAND_DESCRIPTION`, `BRAND_OPEN_GRAPH`); en textos se escribe "Vitri" y el logo dice "vitri". Logo en `src/components/brand-logo.tsx`: `BrandLogo` (isotipo `emerald` + wordmark `ink`, tamaños `xs`–`lg`), `BrandMark` (solo isotipo, `currentColor`) y `BrandTile` (isotipo blanco sobre `accent`). Favicon: `src/app/icon.svg`, loseta `#0f3d3e` que pasa a `#2e7d73` con `prefers-color-scheme: dark`. Una página que define `openGraph` debe esparcir `BRAND_OPEN_GRAPH`, porque Next reemplaza el del layout en vez de combinarlo. El logo no va en el lienzo de flyers (usa tokens de tema, no `flyer-*`). Los identificadores internos siguen igual: paquete `kit-inmobiliario`, clave `kit-theme` de `localStorage`, variables de entorno, bucket de R2 y tablas.
 - **Flyers aislados del tema.** El lienzo de exportación de `flyer-studio.tsx` usa solo tokens fijos `flyer-*`: el PNG es igual en ambos modos.
 - Contraseñas con botón para mostrar/ocultar (`PasswordField`); el registro exige confirmarla.
 - Las constantes que use un Server Component (`PROPERTY_TYPE_LABELS`, `OPERATION_LABELS`, `formatArea`) se importan de `src/lib/labels.ts`, no de un módulo `"use client"`.

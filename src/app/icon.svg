@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">
+  <!-- Favicon de Vitri. Loseta "accent" de globals.css: #0f3d3e en claro y #2e7d73 en oscuro. -->
+  <style>
+    .tile { fill: #0f3d3e; }
+    @media (prefers-color-scheme: dark) { .tile { fill: #2e7d73; } }
+  </style>
+  <rect class="tile" width="32" height="32" rx="7.5"/>
+  <path fill="#ffffff" fill-rule="evenodd" d="M6.5 13.6A1 1 0 0 1 6.89 12.81L15.39 6.21A1 1 0 0 1 16.61 6.21L25.11 12.81A1 1 0 0 1 25.5 13.6V24.5A1 1 0 0 1 24.5 25.5H7.5A1 1 0 0 1 6.5 24.5ZM11.71 21.21L17.21 15.71A1 1 0 0 0 15.79 14.29L10.29 19.79A1 1 0 0 0 11.71 21.21ZM16.21 22.71L20.21 18.71A1 1 0 0 0 18.79 17.29L14.79 21.29A1 1 0 0 0 16.21 22.71Z"/>
+</svg>

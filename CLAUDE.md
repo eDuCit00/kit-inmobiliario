@@ -1,6 +1,6 @@
 # CLAUDE.md
 
-Kit de Ventas Inmobiliario: Next.js 16 (App Router) + TypeScript estricto + Tailwind 4 + Supabase + Cloudflare R2 + Gemini Flash.
+Vitri (antes Kit de Ventas Inmobiliario): Next.js 16 (App Router) + TypeScript estricto + Tailwind 4 + Supabase + Cloudflare R2 + Gemini Flash.
 
 **Antes de editar lee `SPEC.md` (contrato) y `HANDOFF.md` (estado).** Si cambias un contrato, actualiza `SPEC.md` en el mismo cambio.
 

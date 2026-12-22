@@ -1,6 +1,6 @@
 # HANDOFF.md
 
-**Estado (18-12-2026):** Fase 1 (backend/datos), Fase 2 (UI editorial mobile-first + generador de flyers PNG en navegador), modo claro/oscuro, tope diario de IA y limpieza de fotos en R2 terminados. El contrato está en `SPEC.md`.
+**Estado (21-12-2026):** Fase 1 (backend/datos), Fase 2 (UI editorial mobile-first + generador de flyers PNG en navegador), modo claro/oscuro, tope diario de IA, limpieza de fotos en R2 y cambio de marca a **Vitri** terminados. El contrato está en `SPEC.md`.
 
 > **Antes de desplegar el código actual:** ejecuta `supabase/migrations/002_ai_rate_limit.sql` en el SQL Editor de Supabase. Sin esa migración, `POST /api/generate-copy` responde 500 a todos los usuarios.
 
@@ -83,6 +83,21 @@ La cuenta demo ya tiene sus 2 activas: crear otra devuelve `PLAN_LIMIT_REACHED`.
 - **API (demo, Gemini simulado):** 5 generaciones bien y la sexta 429 sin llamar a Gemini; los fallos de Gemini (502) y las entradas inválidas (400) no consumen cupo; `pro` llega a 50; el cupo se recupera a las 24 h exactas.
 - **R2:** con un R2 falso en la propia prueba, el SDK envía un `DELETE /<bucket>/<clave>` firmado (AWS4) y sin cabeceras de checksum; si R2 responde 403 no se lanza error y se registra. En la API: quitar fotos, borrar propiedad y cambiar avatar borran exactamente las fotos que ya nadie usa; con R2 caído la operación responde 204.
 - **No verificado:** la llamada RPC real a través de PostgREST (por eso hay que ejecutar la migración en Supabase y probar una generación) ni el borrado contra el R2 real. El token de R2 debe tener permiso de **escritura**, que incluye borrar.
+
+## Construido (21-12-2026 — Marca Vitri)
+- **Nombre:** "Kit Inmobiliario" pasa a **Vitri**, tagline "Tu vitrina inmobiliaria, lista en minutos.". Nombre, tagline, descripción y OpenGraph común viven en `src/lib/brand.ts`.
+- **Logo:** `src/components/brand-logo.tsx`. Isotipo de casa de vidrio sobre una grilla de 32×32: un solo trazado con `evenodd`, así los reflejos son huecos y se ve el fondo; no usa máscaras ni ids. `BrandLogo` (isotipo `emerald` + wordmark "vitri" en Plus Jakarta Sans 700, color `ink`) cambia solo con el tema. `BrandTile` es la loseta `accent` del panel.
+- **Favicon:** `src/app/icon.svg`. Next genera `<link rel="icon" type="image/svg+xml" sizes="any">`. La loseta es `#0f3d3e` y pasa a `#2e7d73` cuando el sistema está en oscuro.
+- **Pantallas:** barra y pie de `/` (el pie suma el tagline), maqueta "vitri / p / depa-miraflores" y bloque "Después · Con Vitri"; cabecera y titular de `/login` ("Tu vitrina inmobiliaria, lista en segundos"); loseta del panel (enlace a `/` de 44×44 con `aria-label`); pies "Ficha creada en 30s con vitri" (`/p/[slug]`) y "Catálogo creado con vitri" (`/a/[slug]`).
+- **Metadatos:** título por defecto "Vitri · Tu vitrina inmobiliaria, lista en minutos", plantilla `%s | Vitri`, `applicationName` y OpenGraph (`siteName`, `type`, `locale: es_PE`). `/p/[slug]` y `/a/[slug]` esparcen `BRAND_OPEN_GRAPH`, porque Next reemplaza el `openGraph` del layout cuando la página define el suyo.
+- **WhatsApp del Plan Pro:** el mensaje prellenado de `PRO_UPGRADE_WHATSAPP_URL` (`src/lib/plans.ts`) dice "en Vitri" y se arma con `encodeURIComponent`. Los mensajes del comprador al agente no mencionan la marca y no cambiaron.
+- **Sin cambios, a propósito:** variables de entorno, bucket de R2, tablas, el nombre del paquete `kit-inmobiliario`, la clave `kit-theme` de `localStorage` (cambiarla borraría el tema guardado de cada usuario) y el comentario de `001_init.sql` (las migraciones aplicadas no se editan). Los flyers no llevan logo: su lienzo solo usa tokens `flyer-*`.
+
+## Verificado (21-12-2026 — Marca Vitri)
+- `npx tsc --noEmit`, `npm test` (53/53) y `npm run build` en verde; el build lista `/icon.svg`. `eslint src tests` sin problemas. `npm run lint` falla solo por scripts `.cjs` de `.agents/skills/` (carpeta sin versionar, ajena a la app).
+- En demo (`next dev`): `/`, `/login`, `/dashboard`, `/p/depa-miraflores-2d-a4f1` y `/a/sofia-mendoza` responden 200; `/icon.svg` responde `image/svg+xml`. El HTML trae el título, `application-name`, `og:site_name=Vitri` y `og:locale` también en `/p` y `/a`, y el enlace Pro termina en `en%20Vitri`.
+- En Chrome, con iframes de 390 px en claro y oscuro: cabeceras de `/`, `/login` y `/dashboard`. Pies de `/`, `/p` y `/a` revisados en oscuro.
+- **Sin verificar:** el favicon en Safari e iOS (no se probó; para la pantalla de inicio de iOS haría falta un `apple-icon.png`, porque Next no acepta `apple-icon` en SVG) y la vista previa real al compartir un enlace en WhatsApp.
 
 ## Configurar servicios reales
 1. **Supabase:** crea un proyecto nuevo. Ejecuta `001_init.sql` en el SQL Editor. En Authentication > URL Configuration, pon la URL del sitio y añade `http://localhost:3000/auth/callback` y la de producción a las redirecciones. `seed.sql` es **solo para desarrollo**: crea un usuario con contraseña conocida.

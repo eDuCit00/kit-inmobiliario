@@ -2,10 +2,12 @@ import { ArrowLeft, ArrowUpRight, Bath, BedDouble, MapPin, Maximize2, MessageCir
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { BrandLogo } from "@/components/brand-logo";
 import { PropertyGallery } from "@/components/property-gallery";
 import { ThemeToggle } from "@/components/theme";
 import { AgentAvatar, OperationBadge } from "@/components/ui";
 import { WhatsappFloatingCta } from "@/components/whatsapp-floating-cta";
+import { BRAND_OPEN_GRAPH } from "@/lib/brand";
 import { formatPrice, whatsappLink } from "@/lib/format";
 import { formatArea, PROPERTY_TYPE_LABELS } from "@/lib/labels";
 import { getPublicProperty } from "@/lib/server/public";
@@ -27,7 +29,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   return {
     title,
     description: property.title,
-    openGraph: { title, description: property.title, ...(cover && { images: [cover] }) },
+    openGraph: { ...BRAND_OPEN_GRAPH, title, description: property.title, ...(cover && { images: [cover] }) },
   };
 }
 
@@ -262,9 +264,8 @@ export default async function PropertyPage({ params }: Props) {
                   href="/"
                   className={`inline-flex min-h-11 items-center gap-1.5 rounded-xl px-3 text-xs font-medium text-stone transition-colors hover:text-emerald ${FOCUS_RING}`}
                 >
-                  <span>Ficha creada en 30s</span>
-                  <span aria-hidden="true">·</span>
-                  <span className="underline underline-offset-4">Kit Inmobiliario</span>
+                  <span>Ficha creada en 30s con</span>
+                  <BrandLogo size="xs" />
                 </Link>
               </footer>
             </div>

@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { Fraunces, Plus_Jakarta_Sans } from "next/font/google";
 import type { ReactNode } from "react";
 import { ThemeScript, ThemeSync } from "@/components/theme";
+import { BRAND_DESCRIPTION, BRAND_NAME, BRAND_OPEN_GRAPH, BRAND_TAGLINE } from "@/lib/brand";
 import { THEME_COLOR } from "@/lib/theme";
 import "./globals.css";
 
@@ -17,10 +18,13 @@ const jakarta = Plus_Jakarta_Sans({
   display: "swap",
 });
 
+const DEFAULT_TITLE = `${BRAND_NAME} · ${BRAND_TAGLINE.replace(/\.$/, "")}`;
+
 export const metadata: Metadata = {
-  title: { default: "Kit de Ventas Inmobiliario", template: "%s | Kit de Ventas Inmobiliario" },
-  description:
-    "Convierte tus fotos de WhatsApp en una ficha web editorial, textos listos para redes y flyers descargables en 30 segundos.",
+  applicationName: BRAND_NAME,
+  title: { default: DEFAULT_TITLE, template: `%s | ${BRAND_NAME}` },
+  description: BRAND_DESCRIPTION,
+  openGraph: { ...BRAND_OPEN_GRAPH, title: DEFAULT_TITLE, description: BRAND_DESCRIPTION },
 };
 
 export default function RootLayout({ children }: { children: ReactNode }) {

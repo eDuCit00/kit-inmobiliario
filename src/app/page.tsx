@@ -15,7 +15,9 @@ import {
 } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
+import { BrandLogo } from "@/components/brand-logo";
 import { ThemeToggle } from "@/components/theme";
+import { BRAND_NAME, BRAND_TAGLINE } from "@/lib/brand";
 import { PRO_UPGRADE_WHATSAPP_URL } from "@/lib/plans";
 
 const DEMO_PHOTO = "https://images.unsplash.com/photo-1502672260266-1c1ef2d93688?auto=format&fit=crop&w=1200&q=80";
@@ -31,14 +33,9 @@ export default function HomePage() {
         <div className="mx-auto flex max-w-6xl items-center justify-between gap-2 px-4 py-3 sm:gap-3 sm:px-6">
           <Link
             href="/"
-            className={`flex min-h-11 min-w-0 items-center gap-2 rounded-xl sm:gap-2.5 ${FOCUS_RING}`}
+            className={`flex min-h-11 min-w-0 items-center rounded-xl ${FOCUS_RING}`}
           >
-            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-accent font-serif text-base font-semibold text-on-accent">
-              K
-            </span>
-            <span className="truncate font-serif text-base font-semibold tracking-tight text-ink sm:text-lg">
-              Kit Inmobiliario
-            </span>
+            <BrandLogo size="md" />
           </Link>
 
           <nav aria-label="Navegación principal" className="flex shrink-0 items-center gap-1.5 sm:gap-2.5">
@@ -140,7 +137,7 @@ export default function HomePage() {
               <div className="mx-auto max-w-sm rounded-[2rem] border border-sand bg-surface p-3 shadow-sm">
                 {/* Browser pill bar */}
                 <div className="mb-2.5 flex items-center justify-between gap-2 rounded-full border border-sand/80 bg-paper px-3.5 py-1.5 text-xs text-stone">
-                  <span className="truncate font-medium">kitinmobiliario / p / depa-miraflores</span>
+                  <span className="truncate font-medium">vitri / p / depa-miraflores</span>
                   <span className="shrink-0 font-semibold text-emerald">En vivo</span>
                 </div>
 
@@ -280,7 +277,7 @@ export default function HomePage() {
                 <div className="flex items-center justify-between gap-2">
                   <span className="inline-flex items-center gap-1.5 rounded-full bg-accent px-3 py-1 text-xs font-semibold tracking-wide text-on-accent uppercase">
                     <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
-                    Después · Con Kit Inmobiliario
+                    Después · Con {BRAND_NAME}
                   </span>
                   <Link
                     href="/p/depa-miraflores-2d-a4f1"
@@ -514,7 +511,10 @@ export default function HomePage() {
 
       <footer className="border-t border-sand bg-paper py-8">
         <div className="mx-auto flex max-w-6xl flex-col items-center justify-between gap-4 px-4 text-sm text-stone sm:flex-row sm:px-6">
-          <p className="font-serif font-semibold text-ink">Kit de Ventas Inmobiliario</p>
+          <div className="flex flex-col items-center gap-1.5 sm:items-start">
+            <BrandLogo size="sm" />
+            <p className="text-xs">{BRAND_TAGLINE}</p>
+          </div>
           <div className="flex flex-wrap items-center justify-center gap-5">
             <Link href="/p/depa-miraflores-2d-a4f1" className={`hover:text-emerald ${FOCUS_RING}`}>
               Ficha demo

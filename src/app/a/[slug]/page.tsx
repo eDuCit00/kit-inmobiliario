@@ -2,9 +2,11 @@ import { MessageCircle } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { BrandLogo } from "@/components/brand-logo";
 import { CatalogShareButton, CatalogView } from "@/components/catalog-view";
 import { ThemeToggle } from "@/components/theme";
 import { AgentAvatar } from "@/components/ui";
+import { BRAND_OPEN_GRAPH } from "@/lib/brand";
 import { whatsappLink } from "@/lib/format";
 import { getPublicCatalog } from "@/lib/server/public";
 
@@ -23,7 +25,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     description: agent.agency_name
       ? `Catálogo inmobiliario de ${agent.full_name} · ${agent.agency_name}`
       : `Catálogo inmobiliario de ${agent.full_name}`,
-    openGraph: { title, ...(cover && { images: [cover] }) },
+    openGraph: { ...BRAND_OPEN_GRAPH, title, ...(cover && { images: [cover] }) },
   };
 }
 
@@ -86,7 +88,8 @@ export default async function CatalogPage({ params }: Props) {
           href="/"
           className="inline-flex min-h-11 items-center gap-1.5 text-xs font-medium text-stone hover:text-emerald"
         >
-          <span>Catálogo creado con Kit Inmobiliario</span>
+          <span>Catálogo creado con</span>
+          <BrandLogo size="xs" />
         </Link>
       </footer>
     </div>

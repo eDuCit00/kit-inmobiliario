@@ -1,6 +1,7 @@
 import { ArrowLeft, ArrowRight, Sparkles } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
+import { BrandLogo } from "@/components/brand-logo";
 import { ThemeToggle } from "@/components/theme";
 import { safeNext } from "@/lib/safe-next";
 import { getBackend } from "@/lib/supabase/config";
@@ -25,7 +26,8 @@ export default async function LoginPage({ searchParams }: Props) {
           Volver al inicio
         </Link>
         <div className="flex items-center gap-3">
-          <span className="font-serif text-lg font-semibold text-emerald">Kit Inmobiliario</span>
+          {/* Sin enlace: "Volver al inicio" ya lleva a la portada. */}
+          <BrandLogo size="sm" />
           <ThemeToggle />
         </div>
       </header>
@@ -34,7 +36,7 @@ export default async function LoginPage({ searchParams }: Props) {
         <div className="rounded-3xl border border-sand bg-surface p-6 sm:p-8">
           <div className="mb-6">
             <p className="text-xs font-semibold tracking-widest text-emerald uppercase">Cuenta de agente</p>
-            <h1 className="mt-1.5 font-serif text-3xl font-semibold text-ink">Tu kit de ventas listo en segundos</h1>
+            <h1 className="mt-1.5 font-serif text-3xl font-semibold text-ink">Tu vitrina inmobiliaria, lista en segundos</h1>
             <p className="mt-2 text-sm text-stone">
               Empieza gratis con hasta 2 propiedades activas. Sin tarjeta de crédito.
             </p>

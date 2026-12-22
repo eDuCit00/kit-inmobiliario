@@ -1,7 +1,9 @@
 import { Sparkles } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
+import { BrandTile } from "@/components/brand-logo";
 import { ThemeToggle } from "@/components/theme";
+import { BRAND_NAME } from "@/lib/brand";
 import { getOwnAgent } from "@/lib/server/agents";
 import { requirePageSession } from "@/lib/server/auth";
 import { DashboardClient } from "./dashboard-client";
@@ -21,9 +23,10 @@ export default async function DashboardPage() {
           <div className="flex items-center gap-3">
             <Link
               href="/"
-              className="flex h-9 w-9 items-center justify-center rounded-xl bg-accent font-serif text-base font-semibold text-on-accent"
+              aria-label={`${BRAND_NAME}: ir al inicio`}
+              className="-m-1 flex h-11 w-11 items-center justify-center rounded-xl focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald"
             >
-              K
+              <BrandTile className="h-9 w-9" />
             </Link>
             <div>
               <p className="text-xs font-semibold tracking-wider text-emerald uppercase">Panel de agente</p>
