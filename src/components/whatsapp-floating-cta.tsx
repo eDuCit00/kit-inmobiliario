@@ -9,24 +9,39 @@ import { AgentAvatar, useCurrentUrl } from "./ui";
 
 const LINEAR_EASE = [0.22, 1, 0.36, 1] as const;
 
+function cleanDemoParam(rawUrl: string): string {
+  if (!rawUrl) return "";
+  try {
+    const parsed = new URL(rawUrl);
+    parsed.searchParams.delete("demo");
+    return parsed.toString();
+  } catch {
+    return rawUrl;
+  }
+}
+
 function buildMessage(property: Property, agent: PublicAgent, pageUrl: string): string {
   const priceText = `${formatPrice(property)}${property.operation === "alquiler" ? " al mes" : ""}`;
   const base = `Hola ${agent.full_name}, me interesa "${property.title}" en ${property.district} (${priceText}).`;
-  return pageUrl ? `${base} ${pageUrl}` : base;
+  const cleanUrl = cleanDemoParam(pageUrl);
+  return cleanUrl ? `${base} ${cleanUrl}` : base;
 }
 
 export function WhatsappFloatingCta({
   property,
   agent,
   mode,
+  isDemoPreview = false,
 }: {
   property: Property;
   agent: PublicAgent;
   mode: "mobile-bar" | "desktop-card";
+  isDemoPreview?: boolean;
 }) {
   const pageUrl = useCurrentUrl();
 
   const href = whatsappLink(agent.whatsapp_number, buildMessage(property, agent, pageUrl));
+  const catalogHref = isDemoPreview ? `/a/${agent.slug}?demo=1` : `/a/${agent.slug}`;
 
   if (mode === "mobile-bar") {
     return (
@@ -66,7 +81,7 @@ export function WhatsappFloatingCta({
               </a>
             ) : (
               <Link
-                href={`/a/${agent.slug}`}
+                href={catalogHref}
                 className="group inline-flex min-h-11 shrink-0 items-center justify-center gap-1.5 rounded-xl bg-accent px-3.5 py-2.5 text-xs font-semibold whitespace-nowrap text-on-accent transition-[background-color,transform] duration-150 hover:bg-accent-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald active:scale-[0.98] sm:text-sm"
               >
                 <span>Ver catálogo</span>
@@ -127,7 +142,7 @@ export function WhatsappFloatingCta({
         )}
 
         <Link
-          href={`/a/${agent.slug}`}
+          href={catalogHref}
           className="group inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl border border-sand bg-surface px-4 py-2.5 text-sm font-semibold text-ink transition-[background-color,border-color,transform] duration-150 hover:border-emerald/40 hover:bg-paper focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald active:scale-[0.98]"
         >
           <span>Ver catálogo completo</span>

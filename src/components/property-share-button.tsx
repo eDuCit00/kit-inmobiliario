@@ -9,7 +9,14 @@ export function PropertyShareButton({ title, district }: { title: string; distri
   const [shared, setShared] = useState(false);
 
   async function onShare() {
-    const url = window.location.href;
+    let url = window.location.href;
+    try {
+      const parsed = new URL(url);
+      parsed.searchParams.delete("demo");
+      url = parsed.toString();
+    } catch {
+      // Fall back to current location
+    }
     if (typeof navigator !== "undefined" && typeof navigator.share === "function") {
       try {
         await navigator.share({

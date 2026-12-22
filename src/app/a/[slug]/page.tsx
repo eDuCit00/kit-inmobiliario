@@ -4,17 +4,23 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { BrandLogo } from "@/components/brand-logo";
 import { CatalogShareButton, CatalogView } from "@/components/catalog-view";
+import { DemoPreviewBar } from "@/components/demo-preview-bar";
 import { ThemeToggle } from "@/components/theme";
 import { AgentAvatar } from "@/components/ui";
 import { BRAND_OPEN_GRAPH } from "@/lib/brand";
 import { whatsappLink } from "@/lib/format";
 import { getPublicCatalog } from "@/lib/server/public";
+import { getBackend } from "@/lib/supabase/config";
 
 export const dynamic = "force-dynamic";
 
-type Props = { params: Promise<{ slug: string }> };
+type MetadataProps = { params: Promise<{ slug: string }> };
+type PageProps = {
+  params: Promise<{ slug: string }>;
+  searchParams: Promise<{ demo?: string | string[] }>;
+};
 
-export async function generateMetadata({ params }: Props): Promise<Metadata> {
+export async function generateMetadata({ params }: MetadataProps): Promise<Metadata> {
   const catalog = await getPublicCatalog((await params).slug);
   if (!catalog) return { title: "Catálogo no disponible" };
   const { agent, properties } = catalog;
@@ -29,10 +35,16 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   };
 }
 
-export default async function CatalogPage({ params }: Props) {
-  const catalog = await getPublicCatalog((await params).slug);
+export default async function CatalogPage({ params, searchParams }: PageProps) {
+  const [{ slug }, { demo }] = await Promise.all([params, searchParams]);
+  const catalog = await getPublicCatalog(slug);
   if (!catalog) notFound();
   const { agent, properties } = catalog;
+
+  const isDemoPreview =
+    (typeof demo === "string" && demo === "1") ||
+    (Array.isArray(demo) && demo.includes("1")) ||
+    getBackend().kind === "demo";
 
   const contact = whatsappLink(
     agent.whatsapp_number,
@@ -41,6 +53,8 @@ export default async function CatalogPage({ params }: Props) {
 
   return (
     <div className="flex min-h-dvh flex-col bg-paper text-ink">
+      {isDemoPreview && <DemoPreviewBar context="catalog" />}
+
       {/* Link-in-bio editorial header */}
       <header className="border-b border-sand bg-surface">
         <div className="relative mx-auto max-w-6xl px-4 py-8 sm:px-6 sm:py-10">
@@ -49,7 +63,7 @@ export default async function CatalogPage({ params }: Props) {
             <div className="flex flex-col items-center gap-4 sm:flex-row">
               <AgentAvatar name={agent.full_name} avatarUrl={agent.avatar_url} size="lg" />
               <div>
-                <p className="text-xs font-semibold tracking-widest text-emerald uppercase">Catálogo inmobiliario</p>
+                <p className="text-xs font-semibold tracking-wider text-emerald">Catálogo inmobiliario</p>
                 <h1 className="mt-1 font-serif text-3xl font-semibold text-ink sm:text-4xl">{agent.full_name}</h1>
                 <div className="mt-1.5 flex flex-wrap items-center justify-center gap-2 text-sm text-stone sm:justify-start">
                   {agent.agency_name && <span>{agent.agency_name}</span>}
@@ -80,7 +94,7 @@ export default async function CatalogPage({ params }: Props) {
       </header>
 
       <main className="flex-1">
-        <CatalogView properties={properties} />
+        <CatalogView properties={properties} isDemoPreview={isDemoPreview} />
       </main>
 
       <footer className="border-t border-sand/80 bg-paper py-6 text-center">

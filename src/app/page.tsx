@@ -39,8 +39,8 @@ async function resolveDemoLinks(): Promise<DemoLinks> {
 
   if (backend.kind === "demo") {
     return {
-      propertyHref: `/p/${DEFAULT_DEMO_PROPERTY_SLUG}`,
-      catalogHref: `/a/${DEFAULT_DEMO_AGENT_SLUG}`,
+      propertyHref: `/p/${DEFAULT_DEMO_PROPERTY_SLUG}?demo=1`,
+      catalogHref: `/a/${DEFAULT_DEMO_AGENT_SLUG}?demo=1`,
       catalogLabel: "/a/sofia-mendoza · 2 activas",
     };
   }
@@ -50,8 +50,8 @@ async function resolveDemoLinks(): Promise<DemoLinks> {
       const seeded = await getPublicProperty(DEFAULT_DEMO_PROPERTY_SLUG);
       if (seeded) {
         return {
-          propertyHref: `/p/${seeded.property.slug}`,
-          catalogHref: `/a/${seeded.agent.slug}`,
+          propertyHref: `/p/${seeded.property.slug}?demo=1`,
+          catalogHref: `/a/${seeded.agent.slug}?demo=1`,
           catalogLabel: `/a/${seeded.agent.slug}`,
         };
       }
@@ -76,8 +76,8 @@ async function resolveDemoLinks(): Promise<DemoLinks> {
           .maybeSingle();
         const agentSlug = agent && typeof agent.slug === "string" ? agent.slug : null;
         return {
-          propertyHref: `/p/${prop.slug}`,
-          catalogHref: agentSlug ? `/a/${agentSlug}` : null,
+          propertyHref: `/p/${prop.slug}?demo=1`,
+          catalogHref: agentSlug ? `/a/${agentSlug}?demo=1` : null,
           catalogLabel: agentSlug ? `/a/${agentSlug}` : "Catálogo público",
         };
       }

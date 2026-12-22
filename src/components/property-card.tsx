@@ -5,12 +5,20 @@ import { formatPrice } from "@/lib/format";
 import type { Property } from "@/lib/schemas";
 import { OperationBadge, PROPERTY_TYPE_LABELS, PropertySpecs } from "./ui";
 
-export function PropertyCard({ property, preload = false }: { property: Property; preload?: boolean }) {
+export function PropertyCard({
+  property,
+  preload = false,
+  hrefSuffix = "",
+}: {
+  property: Property;
+  preload?: boolean;
+  hrefSuffix?: string;
+}) {
   const cover = property.photos[0];
 
   return (
     <Link
-      href={`/p/${property.slug}`}
+      href={`/p/${property.slug}${hrefSuffix}`}
       className="card-interactive group flex flex-col overflow-hidden rounded-2xl border border-sand bg-surface"
     >
       <div className="relative aspect-[4/3] w-full overflow-hidden bg-emerald-soft">

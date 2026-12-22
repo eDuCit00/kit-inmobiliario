@@ -13,6 +13,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { BrandLogo } from "@/components/brand-logo";
+import { DemoPreviewBar } from "@/components/demo-preview-bar";
 import { Reveal } from "@/components/motion";
 import { PropertyGallery } from "@/components/property-gallery";
 import { PropertyShareButton } from "@/components/property-share-button";
@@ -23,16 +24,21 @@ import { BRAND_OPEN_GRAPH } from "@/lib/brand";
 import { formatPrice, whatsappLink } from "@/lib/format";
 import { formatArea, OPERATION_LABELS, PROPERTY_TYPE_LABELS } from "@/lib/labels";
 import { getPublicProperty } from "@/lib/server/public";
+import { getBackend } from "@/lib/supabase/config";
 
 // Siempre con datos frescos: al venderse, la ficha debe desaparecer de inmediato.
 export const dynamic = "force-dynamic";
 
-type Props = { params: Promise<{ slug: string }> };
+type MetadataProps = { params: Promise<{ slug: string }> };
+type PageProps = {
+  params: Promise<{ slug: string }>;
+  searchParams: Promise<{ demo?: string | string[] }>;
+};
 
 const FOCUS_RING =
   "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald";
 
-export async function generateMetadata({ params }: Props): Promise<Metadata> {
+export async function generateMetadata({ params }: MetadataProps): Promise<Metadata> {
   const data = await getPublicProperty((await params).slug);
   if (!data) return { title: "Propiedad no disponible" };
   const { property } = data;
@@ -45,10 +51,17 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   };
 }
 
-export default async function PropertyPage({ params }: Props) {
-  const data = await getPublicProperty((await params).slug);
+export default async function PropertyPage({ params, searchParams }: PageProps) {
+  const [{ slug }, { demo }] = await Promise.all([params, searchParams]);
+  const data = await getPublicProperty(slug);
   if (!data) notFound();
   const { property, agent } = data;
+
+  const isDemoPreview =
+    (typeof demo === "string" && demo === "1") ||
+    (Array.isArray(demo) && demo.includes("1")) ||
+    getBackend().kind === "demo";
+  const agentCatalogHref = isDemoPreview ? `/a/${agent.slug}?demo=1` : `/a/${agent.slug}`;
 
   const description = property.ai_copy?.portal ?? property.description_raw;
 
@@ -97,11 +110,17 @@ export default async function PropertyPage({ params }: Props) {
 
   return (
     <div className="min-h-dvh bg-paper text-ink">
-      {/* Sticky frosted editorial header */}
-      <header className="sticky top-0 z-30 border-b border-sand/80 bg-paper/85 backdrop-blur-md">
+      {isDemoPreview && <DemoPreviewBar context="property" />}
+
+      {/* Editorial header (sticky solo en vista normal para no apilar dos barras fijas en móvil) */}
+      <header
+        className={`border-b border-sand/80 bg-paper/85 ${
+          isDemoPreview ? "" : "sticky top-0 z-30 backdrop-blur-md"
+        }`}
+      >
         <div className="mx-auto flex max-w-6xl items-center justify-between gap-2 px-4 py-2.5 sm:px-6">
           <Link
-            href={`/a/${agent.slug}`}
+            href={agentCatalogHref}
             className={`group inline-flex min-h-11 min-w-0 items-center gap-2 rounded-xl px-1 text-sm font-medium text-stone transition-colors hover:text-ink ${FOCUS_RING}`}
           >
             <ArrowLeft
@@ -294,7 +313,7 @@ export default async function PropertyPage({ params }: Props) {
 
                       <div className="flex flex-col gap-2.5 sm:shrink-0">
                         <Link
-                          href={`/a/${agent.slug}`}
+                          href={agentCatalogHref}
                           className={`group inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-sand bg-paper px-4 py-2.5 text-sm font-semibold text-ink transition-[background-color,border-color,color,transform] duration-150 hover:border-emerald/40 hover:bg-emerald-soft/60 active:scale-[0.98] ${FOCUS_RING}`}
                         >
                           Ver catálogo completo
@@ -334,14 +353,14 @@ export default async function PropertyPage({ params }: Props) {
           </div>
 
           {/* Right column: Desktop sticky WhatsApp CTA */}
-          <div className="lg:col-span-4">
-            <WhatsappFloatingCta property={property} agent={agent} mode="desktop-card" />
+          <div className="lg:col-span-4 lg:self-stretch">
+            <WhatsappFloatingCta property={property} agent={agent} mode="desktop-card" isDemoPreview={isDemoPreview} />
           </div>
         </div>
       </main>
 
       {/* Mobile fixed bottom WhatsApp CTA */}
-      <WhatsappFloatingCta property={property} agent={agent} mode="mobile-bar" />
+      <WhatsappFloatingCta property={property} agent={agent} mode="mobile-bar" isDemoPreview={isDemoPreview} />
     </div>
   );
 }
