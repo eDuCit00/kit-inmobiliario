@@ -1,9 +1,11 @@
 "use client";
 
-import { Bath, BedDouble, Check, Copy, Maximize2, MessageCircle, Sparkles, X } from "lucide-react";
+import { Bath, BedDouble, Copy, Maximize2, MessageCircle, Sparkles, X } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 import { useEffect, useEffectEvent, useRef, useState, useSyncExternalStore } from "react";
+import { AnimatedCheck } from "./motion";
+import { ActionToast } from "./toast";
 
 const emptySubscribe = () => () => {};
 
@@ -172,23 +174,26 @@ export function CopyButton({
         : "bg-surface text-ink hover:bg-paper border border-sand";
 
   return (
-    <button
-      type="button"
-      onClick={onCopy}
-      className={`inline-flex min-h-11 cursor-pointer items-center justify-center gap-2 rounded-xl px-3.5 py-2 text-sm font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald/40 ${styles} ${className}`}
-    >
-      {copied ? (
-        <>
-          <Check className="h-4 w-4 shrink-0" aria-hidden="true" />
-          <span>{copiedLabel}</span>
-        </>
-      ) : (
-        <>
-          <Copy className="h-4 w-4 shrink-0" aria-hidden="true" />
-          <span>{label}</span>
-        </>
-      )}
-    </button>
+    <>
+      <button
+        type="button"
+        onClick={onCopy}
+        className={`inline-flex min-h-11 cursor-pointer items-center justify-center gap-2 rounded-xl px-3.5 py-2 text-sm font-semibold transition-[background-color,border-color,color,transform] duration-150 active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald/40 ${styles} ${className}`}
+      >
+        {copied ? (
+          <>
+            <AnimatedCheck className="h-4 w-4 shrink-0" />
+            <span>{copiedLabel}</span>
+          </>
+        ) : (
+          <>
+            <Copy className="h-4 w-4 shrink-0" aria-hidden="true" />
+            <span>{label}</span>
+          </>
+        )}
+      </button>
+      <ActionToast message={copiedLabel} visible={copied} />
+    </>
   );
 }
 
@@ -264,7 +269,7 @@ function PlanLimitDialog({ onClose }: { onClose: () => void }) {
             href={PRO_UPGRADE_WHATSAPP_URL}
             target="_blank"
             rel="noreferrer"
-            className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-accent px-4 py-2.5 text-sm font-semibold text-on-accent transition-colors hover:bg-accent-hover"
+            className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-accent px-4 py-2.5 text-sm font-semibold text-on-accent transition-[background-color,transform] duration-150 hover:bg-accent-hover active:scale-[0.98]"
           >
             <MessageCircle className="h-4 w-4 shrink-0" aria-hidden="true" />
             Mejorar a Pro por WhatsApp

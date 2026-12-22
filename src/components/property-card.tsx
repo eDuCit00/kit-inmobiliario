@@ -11,7 +11,7 @@ export function PropertyCard({ property, preload = false }: { property: Property
   return (
     <Link
       href={`/p/${property.slug}`}
-      className="group flex flex-col overflow-hidden rounded-2xl border border-sand bg-surface transition-colors hover:border-emerald/40"
+      className="card-interactive group flex flex-col overflow-hidden rounded-2xl border border-sand bg-surface"
     >
       <div className="relative aspect-[4/3] w-full overflow-hidden bg-emerald-soft">
         {cover ? (
@@ -21,7 +21,7 @@ export function PropertyCard({ property, preload = false }: { property: Property
             fill
             sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw"
             preload={preload}
-            className="object-cover transition-transform duration-500 group-hover:scale-[1.03]"
+            className="object-cover motion-safe:transition-transform motion-safe:duration-500 ease-out group-hover:scale-[1.04]"
           />
         ) : (
           <div className="flex h-full w-full flex-col items-center justify-center gap-2 text-emerald/60">

@@ -13,6 +13,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { BrandLogo } from "@/components/brand-logo";
+import { Reveal } from "@/components/motion";
 import { PropertyGallery } from "@/components/property-gallery";
 import { PropertyShareButton } from "@/components/property-share-button";
 import { ThemeToggle } from "@/components/theme";
@@ -101,9 +102,12 @@ export default async function PropertyPage({ params }: Props) {
         <div className="mx-auto flex max-w-6xl items-center justify-between gap-2 px-4 py-2.5 sm:px-6">
           <Link
             href={`/a/${agent.slug}`}
-            className={`inline-flex min-h-11 min-w-0 items-center gap-2 rounded-xl px-1 text-sm font-medium text-stone transition-colors hover:text-ink ${FOCUS_RING}`}
+            className={`group inline-flex min-h-11 min-w-0 items-center gap-2 rounded-xl px-1 text-sm font-medium text-stone transition-colors hover:text-ink ${FOCUS_RING}`}
           >
-            <ArrowLeft className="h-4 w-4 shrink-0" aria-hidden="true" />
+            <ArrowLeft
+              className="h-4 w-4 shrink-0 transition-transform duration-200 group-hover:-translate-x-0.5"
+              aria-hidden="true"
+            />
             <span className="truncate">{agent.full_name}</span>
           </Link>
 
@@ -122,7 +126,7 @@ export default async function PropertyPage({ params }: Props) {
         <div className="lg:grid lg:grid-cols-12 lg:items-start lg:gap-10">
           {/* Left column: Gallery + Magazine Editorial Layout */}
           <div className="lg:col-span-8">
-            <div className="sm:rounded-[28px] sm:shadow-[0_24px_60px_-32px_rgba(15,61,62,0.22)]">
+            <div className="sm:rounded-[28px] sm:shadow-xl sm:shadow-emerald/10">
               <PropertyGallery photos={property.photos} title={property.title} />
             </div>
 
@@ -163,147 +167,158 @@ export default async function PropertyPage({ params }: Props) {
               </div>
 
               {/* Architectural divided specs bar */}
-              {specTiles.length > 0 ? (
-                <dl
-                  className={`mt-6 grid ${specsGridCols} divide-x divide-sand rounded-2xl border border-sand bg-surface py-4 shadow-2xs`}
-                >
-                  {specTiles.map(({ key, icon: Icon, value, label }) => (
-                    <div key={key} className="flex flex-col items-center justify-center gap-1.5 px-2 text-center sm:px-4">
-                      <span className="flex h-8 w-8 items-center justify-center rounded-full bg-emerald-soft text-emerald">
-                        <Icon className="h-4 w-4" aria-hidden="true" />
-                      </span>
-                      <dd className="text-lg font-bold tracking-tight text-ink tabular-nums sm:text-xl">{value}</dd>
-                      <dt className="text-xs font-medium text-stone">{label}</dt>
-                    </div>
-                  ))}
-                </dl>
-              ) : (
-                <div className="mt-6 rounded-2xl border border-sand bg-surface px-4 py-3.5 text-sm text-stone">
-                  {PROPERTY_TYPE_LABELS[property.property_type]} en {OPERATION_LABELS[property.operation].toLowerCase()}{" "}
-                  en <strong className="font-semibold text-ink">{property.district}</strong>.
-                </div>
-              )}
+              <Reveal delay={0.03}>
+                {specTiles.length > 0 ? (
+                  <dl
+                    className={`mt-6 grid ${specsGridCols} divide-x divide-sand rounded-2xl border border-sand bg-surface py-4 shadow-2xs`}
+                  >
+                    {specTiles.map(({ key, icon: Icon, value, label }) => (
+                      <div key={key} className="flex flex-col items-center justify-center gap-1.5 px-2 text-center sm:px-4">
+                        <span className="flex h-8 w-8 items-center justify-center rounded-full bg-emerald-soft text-emerald">
+                          <Icon className="h-4 w-4" aria-hidden="true" />
+                        </span>
+                        <dd className="text-lg font-bold tracking-tight text-ink tabular-nums sm:text-xl">{value}</dd>
+                        <dt className="text-xs font-medium text-stone">{label}</dt>
+                      </div>
+                    ))}
+                  </dl>
+                ) : (
+                  <div className="mt-6 rounded-2xl border border-sand bg-surface px-4 py-3.5 text-sm text-stone">
+                    {PROPERTY_TYPE_LABELS[property.property_type]} en {OPERATION_LABELS[property.operation].toLowerCase()}{" "}
+                    en <strong className="font-semibold text-ink">{property.district}</strong>.
+                  </div>
+                )}
+              </Reveal>
 
               {/* Editorial narrative block (magazine rhythm without repetitive box fatigue) */}
-              <section className="mt-8 border-t border-sand pt-7">
-                <div className="border-l-2 border-emerald pl-4">
-                  <p className="text-xs font-semibold tracking-wider text-emerald">Detalle de la propiedad</p>
-                  <h1 className="mt-1 font-serif text-2xl leading-[1.18] font-semibold text-balance text-ink sm:text-3xl">
-                    {property.title}
-                  </h1>
-                </div>
+              <Reveal delay={0.05}>
+                <section className="mt-8 border-t border-sand pt-7">
+                  <div className="border-l-2 border-emerald pl-4">
+                    <p className="text-xs font-semibold tracking-wider text-emerald">Detalle de la propiedad</p>
+                    <h1 className="mt-1 font-serif text-2xl leading-[1.18] font-semibold text-balance text-ink sm:text-3xl">
+                      {property.title}
+                    </h1>
+                  </div>
 
-                {description ? (
-                  <p className="mt-5 max-w-prose text-base leading-[1.75] whitespace-pre-line text-ink/90">
-                    {description}
-                  </p>
-                ) : (
-                  <p className="mt-5 text-sm leading-relaxed text-stone">
-                    Consulta directamente por WhatsApp para recibir todos los detalles, planos y disponibilidad de
-                    visitas.
-                  </p>
-                )}
-              </section>
+                  {description ? (
+                    <p className="mt-5 max-w-prose text-base leading-[1.75] whitespace-pre-line text-ink/90">
+                      {description}
+                    </p>
+                  ) : (
+                    <p className="mt-5 text-sm leading-relaxed text-stone">
+                      Consulta directamente por WhatsApp para recibir todos los detalles, planos y disponibilidad de
+                      visitas.
+                    </p>
+                  )}
+                </section>
+              </Reveal>
 
               {/* Bespoke architectural district location card (no paid map APIs) */}
-              <section className="mt-8 overflow-hidden rounded-3xl border border-sand bg-surface shadow-2xs">
-                <div className="flex flex-col sm:flex-row">
-                  {/* Minimalist architectural street & park map SVG */}
-                  <div
-                    aria-hidden="true"
-                    className="relative h-28 w-full shrink-0 border-b border-sand bg-paper sm:h-auto sm:w-52 sm:border-r sm:border-b-0"
-                  >
-                    <svg viewBox="0 0 220 120" preserveAspectRatio="xMidYMid slice" className="h-full w-full text-sand">
-                      {/* Park block accent */}
-                      <rect x="18" y="16" width="54" height="34" rx="6" className="text-emerald" fill="currentColor" fillOpacity="0.1" />
-                      <rect x="148" y="68" width="50" height="36" rx="6" className="text-emerald" fill="currentColor" fillOpacity="0.08" />
-                      {/* Architectural grid avenues */}
-                      <path
-                        d="M0 28 H220 M0 64 H220 M0 96 H220 M48 0 V120 M110 0 V120 M168 0 V120 M14 120 L108 0"
-                        stroke="currentColor"
-                        strokeWidth="1.5"
-                        fill="none"
-                      />
-                      {/* Layered pin */}
-                      <g className="text-emerald" fill="currentColor">
-                        <circle cx="110" cy="60" r="26" fillOpacity="0.12" />
-                        <circle cx="110" cy="60" r="13" fillOpacity="0.24" />
-                        <circle cx="110" cy="60" r="5.5" />
-                      </g>
-                    </svg>
-                    <span className="absolute bottom-2.5 left-3 rounded-full border border-sand bg-surface/90 px-2.5 py-0.5 text-xs font-medium text-stone backdrop-blur-xs">
-                      Zona referencial
-                    </span>
-                  </div>
-
-                  <div className="flex flex-1 flex-col justify-between gap-4 p-5 sm:p-6">
-                    <div>
-                      <p className="text-xs font-semibold tracking-wider text-emerald">Ubicación en distrito</p>
-                      <p className="mt-1 font-serif text-xl font-semibold text-ink sm:text-2xl">{property.district}</p>
-                      <p className="mt-1.5 text-sm leading-relaxed text-stone">
-                        Por seguridad del propietario, la dirección exacta se envía por WhatsApp al coordinar la visita.
-                      </p>
+              <Reveal delay={0.07}>
+                <section className="card-interactive mt-8 overflow-hidden rounded-3xl border border-sand bg-surface shadow-2xs">
+                  <div className="flex flex-col sm:flex-row">
+                    {/* Minimalist architectural street & park map SVG */}
+                    <div
+                      aria-hidden="true"
+                      className="relative h-28 w-full shrink-0 border-b border-sand bg-paper sm:h-auto sm:w-52 sm:border-r sm:border-b-0"
+                    >
+                      <svg viewBox="0 0 220 120" preserveAspectRatio="xMidYMid slice" className="h-full w-full text-sand">
+                        {/* Park block accent */}
+                        <rect x="18" y="16" width="54" height="34" rx="6" className="text-emerald" fill="currentColor" fillOpacity="0.1" />
+                        <rect x="148" y="68" width="50" height="36" rx="6" className="text-emerald" fill="currentColor" fillOpacity="0.08" />
+                        {/* Architectural grid avenues */}
+                        <path
+                          d="M0 28 H220 M0 64 H220 M0 96 H220 M48 0 V120 M110 0 V120 M168 0 V120 M14 120 L108 0"
+                          stroke="currentColor"
+                          strokeWidth="1.5"
+                          fill="none"
+                        />
+                        {/* Layered pin */}
+                        <g className="text-emerald" fill="currentColor">
+                          <circle cx="110" cy="60" r="26" fillOpacity="0.12" />
+                          <circle cx="110" cy="60" r="13" fillOpacity="0.24" />
+                          <circle cx="110" cy="60" r="5.5" />
+                        </g>
+                      </svg>
+                      <span className="absolute bottom-2.5 left-3 rounded-full border border-sand bg-surface/90 px-2.5 py-0.5 text-xs font-medium text-stone backdrop-blur-xs">
+                        Zona referencial
+                      </span>
                     </div>
 
-                    {locationWhatsapp && (
+                    <div className="flex flex-1 flex-col justify-between gap-4 p-5 sm:p-6">
                       <div>
-                        <a
-                          href={locationWhatsapp}
-                          target="_blank"
-                          rel="noreferrer"
-                          className={`inline-flex min-h-11 items-center gap-2 rounded-xl border border-sand bg-paper px-4 py-2 text-xs font-semibold text-ink transition-colors hover:border-emerald/40 hover:text-emerald sm:text-sm ${FOCUS_RING}`}
-                        >
-                          <MessageCircle className="h-4 w-4 shrink-0 text-emerald" aria-hidden="true" />
-                          Solicitar ubicación exacta
-                        </a>
-                      </div>
-                    )}
-                  </div>
-                </div>
-              </section>
-
-              {/* Elevated Agent Authority Card */}
-              <section className="mt-6 overflow-hidden rounded-3xl border border-sand bg-surface shadow-2xs">
-                <div className="h-1.5 w-full bg-accent" aria-hidden="true" />
-                <div className="p-5 sm:p-6">
-                  <div className="flex flex-col gap-5 sm:flex-row sm:items-center sm:justify-between">
-                    <div className="flex items-center gap-4">
-                      <AgentAvatar name={agent.full_name} avatarUrl={agent.avatar_url} size="lg" />
-                      <div className="min-w-0">
-                        <p className="inline-flex items-center gap-1.5 text-xs font-semibold text-emerald">
-                          <ShieldCheck className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-                          Agente verificado · Atención directa
+                        <p className="text-xs font-semibold tracking-wider text-emerald">Ubicación en distrito</p>
+                        <p className="mt-1 font-serif text-xl font-semibold text-ink sm:text-2xl">{property.district}</p>
+                        <p className="mt-1.5 text-sm leading-relaxed text-stone">
+                          Por seguridad del propietario, la dirección exacta se envía por WhatsApp al coordinar la visita.
                         </p>
-                        <p className="mt-0.5 font-serif text-xl leading-tight font-semibold text-ink sm:text-2xl">
-                          {agent.full_name}
-                        </p>
-                        {agent.agency_name && <p className="mt-0.5 text-sm text-stone">{agent.agency_name}</p>}
                       </div>
-                    </div>
 
-                    <div className="flex flex-col gap-2.5 sm:shrink-0">
-                      <Link
-                        href={`/a/${agent.slug}`}
-                        className={`inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-sand bg-paper px-4 py-2.5 text-sm font-semibold text-ink transition-colors hover:border-emerald/40 hover:bg-emerald-soft/60 ${FOCUS_RING}`}
-                      >
-                        Ver catálogo completo
-                        <ArrowUpRight className="h-4 w-4 text-emerald" aria-hidden="true" />
-                      </Link>
-                      {directWhatsapp && (
-                        <a
-                          href={directWhatsapp}
-                          target="_blank"
-                          rel="noreferrer"
-                          className={`inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-emerald-soft px-4 py-2.5 text-sm font-semibold text-emerald transition-colors hover:bg-accent hover:text-on-accent lg:hidden ${FOCUS_RING}`}
-                        >
-                          <MessageCircle className="h-4 w-4 shrink-0" aria-hidden="true" />
-                          Escribir al agente
-                        </a>
+                      {locationWhatsapp && (
+                        <div>
+                          <a
+                            href={locationWhatsapp}
+                            target="_blank"
+                            rel="noreferrer"
+                            className={`inline-flex min-h-11 items-center gap-2 rounded-xl border border-sand bg-paper px-4 py-2 text-xs font-semibold text-ink transition-[background-color,border-color,color,transform] duration-150 hover:border-emerald/40 hover:text-emerald active:scale-[0.98] sm:text-sm ${FOCUS_RING}`}
+                          >
+                            <MessageCircle className="h-4 w-4 shrink-0 text-emerald" aria-hidden="true" />
+                            Solicitar ubicación exacta
+                          </a>
+                        </div>
                       )}
                     </div>
                   </div>
-                </div>
-              </section>
+                </section>
+              </Reveal>
+
+              {/* Elevated Agent Authority Card */}
+              <Reveal delay={0.09}>
+                <section className="card-interactive mt-6 overflow-hidden rounded-3xl border border-sand bg-surface shadow-2xs">
+                  <div className="h-1.5 w-full bg-accent" aria-hidden="true" />
+                  <div className="p-5 sm:p-6">
+                    <div className="flex flex-col gap-5 sm:flex-row sm:items-center sm:justify-between">
+                      <div className="flex items-center gap-4">
+                        <AgentAvatar name={agent.full_name} avatarUrl={agent.avatar_url} size="lg" />
+                        <div className="min-w-0">
+                          <p className="inline-flex items-center gap-1.5 text-xs font-semibold text-emerald">
+                            <ShieldCheck className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                            Agente verificado · Atención directa
+                          </p>
+                          <p className="mt-0.5 font-serif text-xl leading-tight font-semibold text-ink sm:text-2xl">
+                            {agent.full_name}
+                          </p>
+                          {agent.agency_name && <p className="mt-0.5 text-sm text-stone">{agent.agency_name}</p>}
+                        </div>
+                      </div>
+
+                      <div className="flex flex-col gap-2.5 sm:shrink-0">
+                        <Link
+                          href={`/a/${agent.slug}`}
+                          className={`group inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-sand bg-paper px-4 py-2.5 text-sm font-semibold text-ink transition-[background-color,border-color,color,transform] duration-150 hover:border-emerald/40 hover:bg-emerald-soft/60 active:scale-[0.98] ${FOCUS_RING}`}
+                        >
+                          Ver catálogo completo
+                          <ArrowUpRight
+                            className="h-4 w-4 text-emerald transition-transform duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5"
+                            aria-hidden="true"
+                          />
+                        </Link>
+                        {directWhatsapp && (
+                          <a
+                            href={directWhatsapp}
+                            target="_blank"
+                            rel="noreferrer"
+                            className={`inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-emerald-soft px-4 py-2.5 text-sm font-semibold text-emerald transition-[background-color,color,transform] duration-150 hover:bg-accent hover:text-on-accent active:scale-[0.98] lg:hidden ${FOCUS_RING}`}
+                          >
+                            <MessageCircle className="h-4 w-4 shrink-0" aria-hidden="true" />
+                            Escribir al agente
+                          </a>
+                        )}
+                      </div>
+                    </div>
+                  </div>
+                </section>
+              </Reveal>
 
               {/* Discreet footer (Opción A) */}
               <footer className="mt-10 border-t border-sand/80 pt-6 text-center">
