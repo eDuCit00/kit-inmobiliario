@@ -1,7 +1,7 @@
 "use client";
 
 import { MotionConfig, motion } from "framer-motion";
-import { ArrowLeft } from "lucide-react";
+import { ArrowLeft, ArrowRight, Sparkles } from "lucide-react";
 import Link from "next/link";
 
 const LINEAR_EASE = [0.22, 1, 0.36, 1] as const;
@@ -19,35 +19,39 @@ export function DemoPreviewBar({ context }: { context: "property" | "catalog" })
         aria-label="Barra de vista demo"
         className="sticky top-0 z-30 border-b border-emerald/20 bg-emerald-soft/95 backdrop-blur-md"
       >
-        <div className="mx-auto flex max-w-6xl items-center gap-2 px-3 py-1 text-xs sm:gap-4 sm:px-6 sm:text-sm">
+        <div className="mx-auto flex max-w-6xl items-center justify-between gap-2 px-3 py-1.5 sm:gap-4 sm:px-6">
           <Link
             href="/"
             aria-label="Volver al inicio de Vitri"
-            className={`group inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-xl px-2 font-semibold text-ink transition-colors hover:text-emerald ${FOCUS_RING}`}
+            className={`group inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-xl px-2 text-xs font-semibold text-ink transition-[background-color,color,transform] duration-150 hover:bg-surface/70 hover:text-emerald active:scale-[0.98] sm:px-2.5 sm:text-sm ${FOCUS_RING}`}
           >
             <ArrowLeft
               className="h-4 w-4 shrink-0 text-emerald transition-transform duration-200 group-hover:-translate-x-0.5"
               aria-hidden="true"
             />
-            Inicio
+            <span>Inicio</span>
           </Link>
 
-          <p className="flex min-w-0 flex-1 flex-wrap items-center justify-end gap-x-1.5 leading-tight text-ink sm:justify-center">
-            <span>
+          <p className="flex min-w-0 items-center gap-1.5 truncate text-xs font-medium text-ink/90 sm:text-sm">
+            <Sparkles className="hidden h-3.5 w-3.5 shrink-0 text-emerald sm:inline" aria-hidden="true" />
+            <span className="truncate sm:hidden">Estás viendo una demo</span>
+            <span className="hidden truncate sm:inline">
               {context === "property"
                 ? "Estás viendo una ficha de demostración"
                 : "Estás viendo un catálogo de demostración"}
             </span>
-            <span aria-hidden="true" className="hidden sm:inline">
-              ·
-            </span>
-            <Link
-              href="/login"
-              className={`inline-flex min-h-11 items-center rounded-xl font-semibold whitespace-nowrap text-emerald underline underline-offset-4 hover:text-ink ${FOCUS_RING}`}
-            >
-              Crea tu cuenta gratis&nbsp;<span aria-hidden="true">→</span>
-            </Link>
           </p>
+
+          <Link
+            href="/login"
+            className={`group inline-flex min-h-11 shrink-0 items-center justify-center gap-1.5 rounded-xl bg-accent px-3 py-2 text-xs font-semibold whitespace-nowrap text-on-accent shadow-xs transition-[background-color,transform] duration-150 hover:bg-accent-hover active:scale-[0.98] sm:px-4 sm:text-sm ${FOCUS_RING}`}
+          >
+            <span>Crear cuenta gratis</span>
+            <ArrowRight
+              className="hidden h-4 w-4 shrink-0 transition-transform duration-200 group-hover:translate-x-0.5 sm:inline"
+              aria-hidden="true"
+            />
+          </Link>
         </div>
       </motion.div>
     </MotionConfig>

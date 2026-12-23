@@ -120,6 +120,7 @@ export default async function PropertyPage({ params }: PageProps) {
               className="h-4 w-4 shrink-0 transition-transform duration-200 group-hover:-translate-x-0.5"
               aria-hidden="true"
             />
+            <AgentAvatar name={agent.full_name} avatarUrl={agent.avatar_url} size="xs" />
             <span className="truncate">{agent.full_name}</span>
           </Link>
 

@@ -12,13 +12,16 @@ export default async function NewPropertyPage() {
 
   return (
     <div className="min-h-dvh bg-paper text-ink">
-      <header className="border-b border-sand bg-surface">
-        <div className="mx-auto flex max-w-3xl items-center justify-between gap-3 px-4 py-3.5 sm:px-6">
+      <header className="sticky top-0 z-30 border-b border-sand/80 bg-surface/90 backdrop-blur-md">
+        <div className="mx-auto flex max-w-3xl items-center justify-between gap-3 px-4 py-3 sm:px-6">
           <Link
             href="/dashboard"
-            className="inline-flex min-h-11 items-center gap-2 text-sm font-medium text-stone hover:text-ink"
+            className="group inline-flex min-h-11 items-center gap-2 rounded-xl px-1 text-sm font-medium text-stone transition-colors hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald"
           >
-            <ArrowLeft className="h-4 w-4" aria-hidden="true" />
+            <ArrowLeft
+              className="h-4 w-4 transition-transform duration-200 group-hover:-translate-x-0.5"
+              aria-hidden="true"
+            />
             Volver al panel
           </Link>
           <div className="flex items-center gap-3">

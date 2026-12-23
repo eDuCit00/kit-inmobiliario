@@ -1,8 +1,9 @@
 "use client";
 
-import { Check, Eye, EyeOff } from "lucide-react";
+import { Eye, EyeOff } from "lucide-react";
 import { useId, useState, type ComponentProps } from "react";
 import { Input } from "./form";
+import { AnimatedCheck } from "./motion";
 
 type PasswordFieldProps = Omit<ComponentProps<"input">, "type" | "id"> & {
   label: string;
@@ -49,7 +50,7 @@ export function PasswordField({
           onClick={() => setVisible((value) => !value)}
           aria-label={`${visible ? "Ocultar" : "Mostrar"} ${toggleSubject}`}
           aria-controls={id}
-          className="absolute inset-y-0 right-0 inline-flex min-h-11 min-w-11 cursor-pointer items-center justify-center rounded-r-xl text-stone transition-colors hover:text-ink focus-visible:ring-2 focus-visible:ring-emerald/40 focus-visible:outline-none"
+          className="absolute inset-y-0 right-0 inline-flex min-h-11 min-w-11 cursor-pointer items-center justify-center rounded-r-xl text-stone transition-[color,transform] duration-150 hover:text-ink active:scale-[0.95] focus-visible:ring-2 focus-visible:ring-emerald/40 focus-visible:outline-none"
         >
           {visible ? (
             <EyeOff className="h-[18px] w-[18px]" aria-hidden="true" />
@@ -64,7 +65,7 @@ export function PasswordField({
         </span>
       ) : success ? (
         <span id={messageId} className="inline-flex items-center gap-1 text-xs font-medium text-emerald">
-          <Check className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+          <AnimatedCheck className="h-3.5 w-3.5 shrink-0" />
           {success}
         </span>
       ) : (

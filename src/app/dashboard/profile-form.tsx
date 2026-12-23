@@ -1,9 +1,10 @@
 "use client";
 
-import { Camera, Trash2 } from "lucide-react";
+import { Camera, Loader2, Trash2 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState, type ChangeEvent, type FormEvent } from "react";
 import { Button, Field, Input } from "@/components/form";
+import { ActionToast } from "@/components/toast";
 import { AgentAvatar } from "@/components/ui";
 import { ApiRequestError, apiFetch, errorMessage } from "@/lib/client/api";
 import { uploadPhotos } from "@/lib/client/upload-photos";
@@ -16,6 +17,14 @@ export function ProfileForm({ agent }: { agent: Agent }) {
   const [avatarUrl, setAvatarUrl] = useState<string | null>(agent.avatar_url);
   const [message, setMessage] = useState("");
   const [isError, setIsError] = useState(false);
+  const [toastMessage, setToastMessage] = useState("");
+  const [toastVisible, setToastVisible] = useState(false);
+
+  function showToast(text: string) {
+    setToastMessage(text);
+    setToastVisible(true);
+    window.setTimeout(() => setToastVisible(false), 2600);
+  }
 
   async function onAvatarChange(event: ChangeEvent<HTMLInputElement>) {
     const file = event.target.files?.[0];
@@ -34,6 +43,7 @@ export function ProfileForm({ agent }: { agent: Agent }) {
       });
       setAvatarUrl(uploadedUrl);
       setMessage("Foto de perfil actualizada.");
+      showToast("Foto de perfil actualizada");
       router.refresh();
     } catch (error) {
       setIsError(true);
@@ -58,6 +68,7 @@ export function ProfileForm({ agent }: { agent: Agent }) {
       });
       setAvatarUrl(null);
       setMessage("Foto de perfil eliminada.");
+      showToast("Foto de perfil eliminada");
       router.refresh();
     } catch (error) {
       setIsError(true);
@@ -83,6 +94,7 @@ export function ProfileForm({ agent }: { agent: Agent }) {
         },
       });
       setMessage("Perfil guardado correctamente.");
+      showToast("Perfil guardado");
       router.refresh();
     } catch (error) {
       setIsError(true);
@@ -94,13 +106,21 @@ export function ProfileForm({ agent }: { agent: Agent }) {
 
   return (
     <div className="flex flex-col gap-6">
+      <ActionToast message={toastMessage} visible={toastVisible} />
+
       <div className="flex flex-wrap items-center gap-4 border-b border-sand pb-5">
-        <AgentAvatar name={agent.full_name} avatarUrl={avatarUrl} size="lg" />
+        <div aria-busy={avatarPending} className={avatarPending ? "opacity-60 transition-opacity" : ""}>
+          <AgentAvatar name={agent.full_name} avatarUrl={avatarUrl} size="lg" />
+        </div>
         <div className="flex flex-col gap-2">
           <p className="text-sm font-semibold text-ink">Foto de perfil</p>
           <div className="flex flex-wrap items-center gap-2">
-            <label className="inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-xl border border-sand bg-surface px-3.5 py-2 text-sm font-semibold text-ink transition-colors hover:bg-paper">
-              <Camera className="h-4 w-4 text-emerald" aria-hidden="true" />
+            <label className="inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-xl border border-sand bg-surface px-3.5 py-2 text-sm font-semibold text-ink transition-[background-color,border-color,transform] duration-150 hover:border-emerald/40 hover:bg-paper active:scale-[0.98]">
+              {avatarPending ? (
+                <Loader2 className="h-4 w-4 animate-spin text-emerald" aria-hidden="true" />
+              ) : (
+                <Camera className="h-4 w-4 text-emerald" aria-hidden="true" />
+              )}
               <span>{avatarPending ? "Subiendo..." : avatarUrl ? "Cambiar foto" : "Subir foto"}</span>
               <input
                 type="file"
@@ -115,7 +135,7 @@ export function ProfileForm({ agent }: { agent: Agent }) {
                 type="button"
                 onClick={onRemoveAvatar}
                 disabled={avatarPending}
-                className="inline-flex min-h-11 cursor-pointer items-center gap-1.5 rounded-xl border border-sand bg-surface px-3 py-2 text-sm font-medium text-stone hover:border-clay/40 hover:text-clay"
+                className="inline-flex min-h-11 cursor-pointer items-center gap-1.5 rounded-xl border border-sand bg-surface px-3 py-2 text-sm font-medium text-stone transition-[border-color,color,transform] duration-150 hover:border-clay/40 hover:text-clay focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald active:scale-[0.98]"
               >
                 <Trash2 className="h-4 w-4" aria-hidden="true" />
                 Quitar
@@ -139,7 +159,14 @@ export function ProfileForm({ agent }: { agent: Agent }) {
         </div>
         <div className="flex flex-wrap items-center gap-3 sm:col-span-2">
           <Button type="submit" disabled={pending}>
-            {pending ? "Guardando..." : "Guardar perfil"}
+            {pending ? (
+              <>
+                <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+                <span>Guardando...</span>
+              </>
+            ) : (
+              "Guardar perfil"
+            )}
           </Button>
           {message && (
             <p

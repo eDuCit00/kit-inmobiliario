@@ -1,11 +1,15 @@
 "use client";
 
-import { Bath, BedDouble, Copy, Maximize2, MessageCircle, Sparkles, X } from "lucide-react";
+import { AnimatePresence, MotionConfig, motion } from "framer-motion";
+import { ArrowRight, Bath, BedDouble, Copy, Maximize2, MessageCircle, Sparkles, X } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 import { useEffect, useEffectEvent, useRef, useState, useSyncExternalStore } from "react";
+import { DefaultAvatar } from "./default-avatar";
 import { AnimatedCheck } from "./motion";
 import { ActionToast } from "./toast";
+
+const LINEAR_EASE = [0.22, 1, 0.36, 1] as const;
 
 const emptySubscribe = () => () => {};
 
@@ -31,14 +35,6 @@ import { FREE_ACTIVE_LIMIT, type Property } from "@/lib/schemas";
 // Para los componentes de cliente. Los Server Components deben importarlas de @/lib/labels.
 export { formatArea, OPERATION_LABELS, PROPERTY_TYPE_LABELS } from "@/lib/labels";
 
-function getInitials(name: string): string {
-  const parts = name.trim().split(/\s+/).filter(Boolean);
-  if (parts.length === 0) return "AG";
-  const first = parts[0]?.[0] ?? "";
-  const second = parts[1]?.[0] ?? parts[0]?.[1] ?? "";
-  return `${first}${second}`.toUpperCase();
-}
-
 export function AgentAvatar({
   name,
   avatarUrl,
@@ -46,14 +42,16 @@ export function AgentAvatar({
 }: {
   name: string;
   avatarUrl: string | null;
-  size?: "sm" | "md" | "lg";
+  size?: "xs" | "sm" | "md" | "lg";
 }) {
   const dims =
     size === "lg"
-      ? { box: "h-20 w-20 text-xl", px: 80 }
+      ? { box: "h-20 w-20", px: 80 }
       : size === "sm"
-        ? { box: "h-10 w-10 text-xs", px: 40 }
-        : { box: "h-12 w-12 text-sm", px: 48 };
+        ? { box: "h-10 w-10", px: 40 }
+        : size === "xs"
+          ? { box: "h-7 w-7", px: 28 }
+          : { box: "h-12 w-12", px: 48 };
 
   if (avatarUrl) {
     return (
@@ -66,9 +64,9 @@ export function AgentAvatar({
   return (
     <div
       aria-hidden="true"
-      className={`flex shrink-0 items-center justify-center rounded-full border border-emerald/15 bg-accent font-serif font-semibold tracking-wide text-on-accent ${dims.box}`}
+      className={`relative shrink-0 overflow-hidden rounded-full border border-emerald/20 bg-emerald-soft ${dims.box}`}
     >
-      {getInitials(name)}
+      <DefaultAvatar />
     </div>
   );
 }
@@ -204,7 +202,11 @@ export function PlanLimitModal({
   open: boolean;
   onClose: () => void;
 }) {
-  return open ? <PlanLimitDialog onClose={onClose} /> : null;
+  return (
+    <MotionConfig reducedMotion="user">
+      <AnimatePresence>{open && <PlanLimitDialog onClose={onClose} />}</AnimatePresence>
+    </MotionConfig>
+  );
 }
 
 function PlanLimitDialog({ onClose }: { onClose: () => void }) {
@@ -226,25 +228,33 @@ function PlanLimitDialog({ onClose }: { onClose: () => void }) {
   }, []);
 
   return (
-    <div
+    <motion.div
+      initial={{ opacity: 0 }}
+      animate={{ opacity: 1 }}
+      exit={{ opacity: 0 }}
+      transition={{ duration: 0.18, ease: LINEAR_EASE }}
       className="fixed inset-0 z-50 flex items-center justify-center bg-scrim/55 p-4 backdrop-blur-xs"
       onClick={(event) => {
         if (event.target === event.currentTarget) onClose();
       }}
     >
-      <div
+      <motion.div
         ref={dialogRef}
         tabIndex={-1}
         role="dialog"
         aria-modal="true"
         aria-labelledby="plan-limit-title"
+        initial={{ opacity: 0, y: 12, scale: 0.97 }}
+        animate={{ opacity: 1, y: 0, scale: 1 }}
+        exit={{ opacity: 0, y: 8, scale: 0.97 }}
+        transition={{ duration: 0.22, ease: LINEAR_EASE }}
         className="relative w-full max-w-md rounded-2xl border border-sand bg-surface p-6 shadow-xl focus:outline-none"
       >
         <button
           type="button"
           onClick={onClose}
           aria-label="Cerrar aviso"
-          className="absolute top-3 right-3 inline-flex min-h-11 min-w-11 cursor-pointer items-center justify-center rounded-xl text-stone hover:bg-paper hover:text-ink"
+          className="absolute top-3 right-3 inline-flex min-h-11 min-w-11 cursor-pointer items-center justify-center rounded-xl text-stone transition-[background-color,color,transform] duration-150 hover:bg-paper hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald active:scale-[0.95]"
         >
           <X className="h-5 w-5" />
         </button>
@@ -269,29 +279,33 @@ function PlanLimitDialog({ onClose }: { onClose: () => void }) {
             href={PRO_UPGRADE_WHATSAPP_URL}
             target="_blank"
             rel="noreferrer"
-            className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-accent px-4 py-2.5 text-sm font-semibold text-on-accent transition-[background-color,transform] duration-150 hover:bg-accent-hover active:scale-[0.98]"
+            className="group inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-accent px-4 py-2.5 text-sm font-semibold text-on-accent transition-[background-color,transform] duration-150 hover:bg-accent-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald active:scale-[0.98]"
           >
             <MessageCircle className="h-4 w-4 shrink-0" aria-hidden="true" />
-            Mejorar a Pro por WhatsApp
+            <span>Mejorar a Pro por WhatsApp</span>
+            <ArrowRight
+              className="h-4 w-4 shrink-0 transition-transform duration-200 group-hover:translate-x-1"
+              aria-hidden="true"
+            />
           </a>
           <div className="flex flex-col gap-2.5 sm:flex-row">
             <Link
               href="/dashboard"
               onClick={onClose}
-              className="inline-flex min-h-11 flex-1 items-center justify-center rounded-xl border border-sand bg-paper px-4 py-2.5 text-sm font-semibold text-ink transition-colors hover:border-emerald/40"
+              className="inline-flex min-h-11 flex-1 items-center justify-center rounded-xl border border-sand bg-paper px-4 py-2.5 text-sm font-semibold text-ink transition-[background-color,border-color,transform] duration-150 hover:border-emerald/40 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald active:scale-[0.98]"
             >
               Gestionar propiedades
             </Link>
             <button
               type="button"
               onClick={onClose}
-              className="inline-flex min-h-11 cursor-pointer items-center justify-center rounded-xl border border-sand bg-surface px-4 py-2.5 text-sm font-semibold text-stone transition-colors hover:bg-paper hover:text-ink"
+              className="inline-flex min-h-11 cursor-pointer items-center justify-center rounded-xl border border-sand bg-surface px-4 py-2.5 text-sm font-semibold text-stone transition-[background-color,color,transform] duration-150 hover:bg-paper hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald active:scale-[0.98]"
             >
               Entendido
             </button>
           </div>
         </div>
-      </div>
-    </div>
+      </motion.div>
+    </motion.div>
   );
 }

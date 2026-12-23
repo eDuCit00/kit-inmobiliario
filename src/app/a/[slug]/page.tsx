@@ -1,10 +1,11 @@
-import { MessageCircle } from "lucide-react";
+import { MessageCircle, ShieldCheck } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { BrandLogo } from "@/components/brand-logo";
 import { CatalogShareButton, CatalogView } from "@/components/catalog-view";
 import { DemoPreviewBar } from "@/components/demo-preview-bar";
+import { Reveal } from "@/components/motion";
 import { ThemeToggle } from "@/components/theme";
 import { AgentAvatar } from "@/components/ui";
 import { BRAND_OPEN_GRAPH } from "@/lib/brand";
@@ -49,40 +50,47 @@ export default async function CatalogPage({ params }: PageProps) {
       {isDemoPreview && <DemoPreviewBar context="catalog" />}
 
       {/* Link-in-bio editorial header */}
-      <header className="border-b border-sand bg-surface">
+      <header className="relative overflow-x-clip border-b border-sand bg-surface">
+        <div aria-hidden="true" className="bg-editorial-grid pointer-events-none absolute inset-0" />
+        <div aria-hidden="true" className="hero-radial-glow pointer-events-none absolute inset-0" />
         <div className="relative mx-auto max-w-6xl px-4 py-8 sm:px-6 sm:py-10">
-          <ThemeToggle className="absolute top-3 right-4 sm:right-6" />
-          <div className="flex flex-col items-center text-center sm:flex-row sm:items-center sm:justify-between sm:text-left">
-            <div className="flex flex-col items-center gap-4 sm:flex-row">
-              <AgentAvatar name={agent.full_name} avatarUrl={agent.avatar_url} size="lg" />
-              <div>
-                <p className="text-xs font-semibold tracking-wider text-emerald">Catálogo inmobiliario</p>
-                <h1 className="mt-1 font-serif text-3xl font-semibold text-ink sm:text-4xl">{agent.full_name}</h1>
-                <div className="mt-1.5 flex flex-wrap items-center justify-center gap-2 text-sm text-stone sm:justify-start">
-                  {agent.agency_name && <span>{agent.agency_name}</span>}
-                  {agent.agency_name && <span aria-hidden="true">·</span>}
-                  <span className="font-medium text-ink tabular-nums">
-                    {properties.length} {properties.length === 1 ? "propiedad activa" : "propiedades activas"}
-                  </span>
+          <ThemeToggle className="absolute top-3 right-4 z-10 sm:right-6" />
+          <Reveal y={10}>
+            <div className="flex flex-col items-center text-center sm:flex-row sm:items-center sm:justify-between sm:text-left">
+              <div className="flex flex-col items-center gap-4 sm:flex-row">
+                <AgentAvatar name={agent.full_name} avatarUrl={agent.avatar_url} size="lg" />
+                <div>
+                  <p className="inline-flex items-center gap-1.5 text-xs font-semibold tracking-wider text-emerald">
+                    <ShieldCheck className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                    <span>Catálogo inmobiliario</span>
+                  </p>
+                  <h1 className="mt-1 font-serif text-3xl font-semibold text-ink sm:text-4xl">{agent.full_name}</h1>
+                  <div className="mt-1.5 flex flex-wrap items-center justify-center gap-2 text-sm text-stone sm:justify-start">
+                    {agent.agency_name && <span>{agent.agency_name}</span>}
+                    {agent.agency_name && <span aria-hidden="true">·</span>}
+                    <span className="font-medium text-ink tabular-nums">
+                      {properties.length} {properties.length === 1 ? "propiedad activa" : "propiedades activas"}
+                    </span>
+                  </div>
                 </div>
               </div>
-            </div>
 
-            <div className="mt-6 flex w-full flex-col gap-2.5 sm:mt-0 sm:w-auto sm:flex-row">
-              {contact && (
-                <a
-                  href={contact}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-accent px-5 py-2.5 text-sm font-semibold text-on-accent transition-colors hover:bg-accent-hover sm:w-auto"
-                >
-                  <MessageCircle className="h-4 w-4 shrink-0" aria-hidden="true" />
-                  Escribir por WhatsApp
-                </a>
-              )}
-              <CatalogShareButton slug={agent.slug} />
+              <div className="mt-6 flex w-full flex-col gap-2.5 sm:mt-0 sm:w-auto sm:flex-row">
+                {contact && (
+                  <a
+                    href={contact}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-accent px-5 py-2.5 text-sm font-semibold text-on-accent shadow-xs transition-[background-color,transform] duration-150 hover:bg-accent-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald active:scale-[0.98] sm:w-auto"
+                  >
+                    <MessageCircle className="h-4 w-4 shrink-0" aria-hidden="true" />
+                    Escribir por WhatsApp
+                  </a>
+                )}
+                <CatalogShareButton slug={agent.slug} />
+              </div>
             </div>
-          </div>
+          </Reveal>
         </div>
       </header>
 

@@ -64,7 +64,7 @@ export function ThemeToggle({ className = "" }: { className?: string }) {
       aria-label="Modo oscuro"
       aria-pressed={theme === null ? undefined : isDark}
       title={isDark ? "Cambiar a modo claro" : "Cambiar a modo oscuro"}
-      className={`inline-flex min-h-11 min-w-11 shrink-0 cursor-pointer items-center justify-center rounded-xl border border-sand bg-surface text-stone transition-colors hover:border-emerald/40 hover:text-ink focus-visible:ring-2 focus-visible:ring-emerald/40 focus-visible:outline-none ${className}`}
+      className={`inline-flex min-h-11 min-w-11 shrink-0 cursor-pointer items-center justify-center rounded-xl border border-sand bg-surface text-stone transition-[background-color,border-color,color,transform] duration-150 hover:border-emerald/40 hover:text-ink active:scale-[0.96] focus-visible:ring-2 focus-visible:ring-emerald/40 focus-visible:outline-none ${className}`}
     >
       <Moon className="h-[18px] w-[18px] dark:hidden" aria-hidden="true" />
       <Sun className="hidden h-[18px] w-[18px] dark:block" aria-hidden="true" />
