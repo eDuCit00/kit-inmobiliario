@@ -23,13 +23,7 @@ export function CatalogShareButton({ slug }: { slug: string }) {
   );
 }
 
-export function CatalogView({
-  properties,
-  isDemoPreview = false,
-}: {
-  properties: Property[];
-  isDemoPreview?: boolean;
-}) {
+export function CatalogView({ properties }: { properties: Property[] }) {
   const [filter, setFilter] = useState<Filter>("all");
 
   const ventaCount = properties.filter((p) => p.operation === "venta").length;
@@ -112,12 +106,7 @@ export function CatalogView({
       ) : (
         <div className="mt-6 grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
           {filtered.map((property, index) => (
-            <PropertyCard
-              key={property.id}
-              property={property}
-              preload={index < 2}
-              hrefSuffix={isDemoPreview ? "?demo=1" : ""}
-            />
+            <PropertyCard key={property.id} property={property} preload={index < 2} />
           ))}
         </div>
       )}

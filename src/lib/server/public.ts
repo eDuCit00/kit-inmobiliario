@@ -1,6 +1,7 @@
 import "server-only";
 import { createClient } from "@supabase/supabase-js";
 import { cache } from "react";
+import { findDemoCatalog, findDemoProperty } from "../demo-data";
 import { getBackend } from "../supabase/config";
 import { demoPublicRepo } from "./demo/store";
 import { ApiError } from "./errors";
@@ -17,8 +18,8 @@ function publicRepo(): PublicRepo {
   );
 }
 
-/** Ficha de /p/[slug]. null si no existe o no está activa. */
-export const getPublicProperty = cache((slug: string) => publicRepo().getProperty(slug));
+/** Ficha de /p/[slug]. null si no existe o no está activa. Las de la demo pública no consultan la base de datos. */
+export const getPublicProperty = cache((slug: string) => findDemoProperty(slug) ?? publicRepo().getProperty(slug));
 
-/** Catálogo de /a/[slug]. null si el agente no existe. */
-export const getPublicCatalog = cache((slug: string) => publicRepo().getCatalog(slug));
+/** Catálogo de /a/[slug]. null si el agente no existe. `demo` es el de la demo pública. */
+export const getPublicCatalog = cache((slug: string) => findDemoCatalog(slug) ?? publicRepo().getCatalog(slug));

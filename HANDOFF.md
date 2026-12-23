@@ -1,6 +1,6 @@
 # HANDOFF.md
 
-**Estado (21-12-2026):** Fase 1 (backend/datos), Fase 2 (UI editorial mobile-first + generador de flyers PNG en navegador), modo claro/oscuro, tope diario de IA, limpieza de fotos en R2 y cambio de marca a **Vitri** terminados. El contrato está en `SPEC.md`.
+**Estado (22-12-2026):** Fase 1 (backend/datos), Fase 2 (UI editorial mobile-first + generador de flyers PNG en navegador), modo claro/oscuro, tope diario de IA, limpieza de fotos en R2 y cambio de marca a **Vitri** terminados. El contrato está en `SPEC.md`.
 
 > **Antes de desplegar el código actual:** ejecuta `supabase/migrations/002_ai_rate_limit.sql` en el SQL Editor de Supabase. Sin esa migración, `POST /api/generate-copy` responde 500 a todos los usuarios.
 
@@ -10,6 +10,7 @@ npm install
 npm run dev        # sin .env.local arranca en modo demo
 ```
 - http://localhost:3000/dashboard (sin login en demo)
+- http://localhost:3000/a/demo y http://localhost:3000/p/demo-miraflores (demo pública, en cualquier entorno)
 - http://localhost:3000/a/sofia-mendoza
 - http://localhost:3000/p/depa-miraflores-2d-a4f1 (USD)
 - http://localhost:3000/p/depa-jesus-maria-3d-b7c2 (PEN)
@@ -98,6 +99,13 @@ La cuenta demo ya tiene sus 2 activas: crear otra devuelve `PLAN_LIMIT_REACHED`.
 - En demo (`next dev`): `/`, `/login`, `/dashboard`, `/p/depa-miraflores-2d-a4f1` y `/a/sofia-mendoza` responden 200; `/icon.svg` responde `image/svg+xml`. El HTML trae el título, `application-name`, `og:site_name=Vitri` y `og:locale` también en `/p` y `/a`, y el enlace Pro termina en `en%20Vitri`.
 - En Chrome, con iframes de 390 px en claro y oscuro: cabeceras de `/`, `/login` y `/dashboard`. Pies de `/`, `/p` y `/a` revisados en oscuro.
 - **Sin verificar:** el favicon en Safari e iOS (no se probó; para la pantalla de inicio de iOS haría falta un `apple-icon.png`, porque Next no acepta `apple-icon` en SVG) y la vista previa real al compartir un enlace en WhatsApp.
+
+## Construido (22-12-2026 — Demo pública independiente)
+- `src/lib/demo-data.ts`: Carlos Mendoza y 3 propiedades (Miraflores, San Isidro, Barranco). Se sirven sin consultar Supabase (`SPEC.md` §6). La portada ya no busca propiedades reales para enlazar y pasa a ser estática.
+- `DemoPreviewBar`: aviso de demostración, enlace a `/login` y vuelta al inicio. Se retiró `?demo=1`, que mostraba la barra sobre fichas reales.
+- Fotos: `public/demo/depa-1.jpg` a `depa-5.jpg` (1600 px, 114–200 KB), generadas de los originales `Gemini_Generated_Image_*.jpeg` (12 MB en total), que siguen en esa carpeta. **Moverlos fuera de `public/` antes de hacer commit**: todo lo que hay ahí se publica.
+- **Pendiente:** el trigger de alta puede asignar el slug `demo` a quien se registre con el nombre "Demo"; su catálogo quedaría tapado por el de la demo. Reservarlo requiere una migración.
+- **Verificado:** `tsc`, `npm run lint`, `npm test` (58/58) y `npm run build`. Con `next start`, las 3 fichas y `/a/demo` responden 200; revisadas en Chrome headless a 390 y 1280 px, solo en oscuro.
 
 ## Configurar servicios reales
 1. **Supabase:** crea un proyecto nuevo. Ejecuta `001_init.sql` en el SQL Editor. En Authentication > URL Configuration, pon la URL del sitio y añade `http://localhost:3000/auth/callback` y la de producción a las redirecciones. `seed.sql` es **solo para desarrollo**: crea un usuario con contraseña conocida.

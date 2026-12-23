@@ -136,7 +136,7 @@ export function HeroProductStage({ demoPropertyHref }: { demoPropertyHref: strin
             <div className="min-w-0 flex-1 text-center">
               <span className="inline-block max-w-full truncate rounded-full border border-sand bg-surface px-3.5 py-1 text-xs font-medium text-stone">
                 {stageTab === "ficha"
-                  ? "vitri.app/p/depa-miraflores-2d-a4f1"
+                  ? "vitri.app/p/demo-miraflores"
                   : stageTab === "copy"
                     ? "Paso 2 · Textos de venta generados con IA"
                     : "Estudio de Flyers · Exportación PNG 1080px"}
@@ -463,7 +463,7 @@ export function HeroProductStage({ demoPropertyHref }: { demoPropertyHref: strin
                             <p className="mt-0.5 text-2xl font-extrabold tracking-tight tabular-nums">US$ 245,000</p>
                             <p className="mt-1 text-xs text-flyer-stone tabular-nums">92 m² · 2 dorm. · 2 baños</p>
                             <div className="mt-2.5 flex items-center justify-between border-t border-flyer-sand pt-2 text-xs">
-                              <span className="font-semibold">Sofía Mendoza</span>
+                              <span className="font-semibold">Carlos Mendoza</span>
                               <span className="inline-flex items-center gap-1 rounded-lg bg-flyer-emerald px-2 py-0.5 font-semibold text-white tabular-nums">
                                 <Phone className="h-3 w-3" aria-hidden="true" />
                                 +51 900 000 000
@@ -497,7 +497,7 @@ export function HeroProductStage({ demoPropertyHref }: { demoPropertyHref: strin
                                 92 m² · 2D · 2B
                               </span>
                             </div>
-                            <p className="mt-1 text-xs text-flyer-stone">Sofía Mendoza · Mendoza Propiedades</p>
+                            <p className="mt-1 text-xs text-flyer-stone">Carlos Mendoza · Mendoza Propiedades</p>
                           </div>
                         </div>
                       )}

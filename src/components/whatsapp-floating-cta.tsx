@@ -31,17 +31,15 @@ export function WhatsappFloatingCta({
   property,
   agent,
   mode,
-  isDemoPreview = false,
 }: {
   property: Property;
   agent: PublicAgent;
   mode: "mobile-bar" | "desktop-card";
-  isDemoPreview?: boolean;
 }) {
   const pageUrl = useCurrentUrl();
 
   const href = whatsappLink(agent.whatsapp_number, buildMessage(property, agent, pageUrl));
-  const catalogHref = isDemoPreview ? `/a/${agent.slug}?demo=1` : `/a/${agent.slug}`;
+  const catalogHref = `/a/${agent.slug}`;
 
   if (mode === "mobile-bar") {
     return (

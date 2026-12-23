@@ -1,4 +1,3 @@
-import { createClient } from "@supabase/supabase-js";
 import {
   ArrowRight,
   ExternalLink,
@@ -16,86 +15,12 @@ import { BeforeAfterInteractive, HeroProductStage, PricingSection } from "@/comp
 import { Reveal } from "@/components/motion";
 import { ThemeToggle } from "@/components/theme";
 import { BRAND_NAME } from "@/lib/brand";
-import { getPublicProperty } from "@/lib/server/public";
-import { getBackend } from "@/lib/supabase/config";
-
-// Resuelve dinámicamente la propiedad/catálogo demo activo para evitar enlaces 404 en cualquier entorno.
-export const dynamic = "force-dynamic";
+import { DEMO_CATALOG_HREF, DEMO_LISTINGS, DEMO_PROPERTY_HREF } from "@/lib/demo-data";
 
 const FOCUS_RING =
   "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald";
 
-const DEFAULT_DEMO_PROPERTY_SLUG = "depa-miraflores-2d-a4f1";
-const DEFAULT_DEMO_AGENT_SLUG = "sofia-mendoza";
-
-type DemoLinks = {
-  propertyHref: string;
-  catalogHref: string | null;
-  catalogLabel: string;
-};
-
-async function resolveDemoLinks(): Promise<DemoLinks> {
-  const backend = getBackend();
-
-  if (backend.kind === "demo") {
-    return {
-      propertyHref: `/p/${DEFAULT_DEMO_PROPERTY_SLUG}?demo=1`,
-      catalogHref: `/a/${DEFAULT_DEMO_AGENT_SLUG}?demo=1`,
-      catalogLabel: "/a/sofia-mendoza · 2 activas",
-    };
-  }
-
-  if (backend.kind === "supabase") {
-    try {
-      const seeded = await getPublicProperty(DEFAULT_DEMO_PROPERTY_SLUG);
-      if (seeded) {
-        return {
-          propertyHref: `/p/${seeded.property.slug}?demo=1`,
-          catalogHref: `/a/${seeded.agent.slug}?demo=1`,
-          catalogLabel: `/a/${seeded.agent.slug}`,
-        };
-      }
-
-      // Fallback público anónimo (sin cookies ni lectura de `plan`): toma la primera propiedad activa.
-      const db = createClient(backend.url, backend.anonKey, {
-        auth: { persistSession: false, autoRefreshToken: false },
-      });
-      const { data: prop } = await db
-        .from("properties")
-        .select("slug, agent_id")
-        .eq("status", "active")
-        .order("created_at", { ascending: false })
-        .limit(1)
-        .maybeSingle();
-
-      if (prop && typeof prop.slug === "string" && typeof prop.agent_id === "string") {
-        const { data: agent } = await db
-          .from("agents")
-          .select("slug, full_name")
-          .eq("id", prop.agent_id)
-          .maybeSingle();
-        const agentSlug = agent && typeof agent.slug === "string" ? agent.slug : null;
-        return {
-          propertyHref: `/p/${prop.slug}?demo=1`,
-          catalogHref: agentSlug ? `/a/${agentSlug}?demo=1` : null,
-          catalogLabel: agentSlug ? `/a/${agentSlug}` : "Catálogo público",
-        };
-      }
-    } catch {
-      // Si la consulta falla, cae limpiamente a la vista previa interactiva de la landing.
-    }
-  }
-
-  return {
-    propertyHref: "#demo-interactiva",
-    catalogHref: null,
-    catalogLabel: "Tu enlace personal /a/tu-nombre",
-  };
-}
-
-export default async function HomePage() {
-  const demo = await resolveDemoLinks();
-
+export default function HomePage() {
   return (
     <div className="min-h-dvh bg-paper text-ink">
       {/* Sticky frosted header */}
@@ -117,7 +42,7 @@ export default async function HomePage() {
               Cómo funciona
             </a>
             <Link
-              href={demo.propertyHref}
+              href={DEMO_PROPERTY_HREF}
               className={`hidden min-h-11 items-center rounded-xl px-3 text-sm font-medium text-stone transition-colors hover:bg-sand/40 hover:text-ink md:inline-flex ${FOCUS_RING}`}
             >
               Ver demo
@@ -181,7 +106,7 @@ export default async function HomePage() {
                     />
                   </Link>
                   <Link
-                    href={demo.propertyHref}
+                    href={DEMO_PROPERTY_HREF}
                     className={`group inline-flex min-h-12 items-center justify-center gap-2 rounded-xl border border-sand bg-surface px-7 py-3 text-base font-semibold text-ink transition-[background-color,border-color,transform] duration-150 hover:border-emerald/40 hover:bg-emerald-soft/40 active:scale-[0.98] ${FOCUS_RING}`}
                   >
                     <span>Ver ficha demo</span>
@@ -195,18 +120,14 @@ export default async function HomePage() {
                 <p className="mt-4 text-xs text-stone sm:text-sm">
                   Plan Gratis (<strong className="font-semibold text-ink">US$ 0</strong>): hasta 2 propiedades activas ·
                   Sin tarjeta
-                  {demo.catalogHref && (
-                    <>
-                      {" "}
-                      ·{" "}
-                      <Link
-                        href={demo.catalogHref}
-                        className={`font-semibold text-emerald underline underline-offset-4 hover:text-ink ${FOCUS_RING}`}
-                      >
-                        Explorar catálogo demo
-                      </Link>
-                    </>
-                  )}
+                  {" "}
+                  ·{" "}
+                  <Link
+                    href={DEMO_CATALOG_HREF}
+                    className={`font-semibold text-emerald underline underline-offset-4 hover:text-ink ${FOCUS_RING}`}
+                  >
+                    Explorar catálogo demo
+                  </Link>
                 </p>
               </Reveal>
             </div>
@@ -216,7 +137,7 @@ export default async function HomePage() {
 
             {/* Interactive 3-tab showcase (Ficha web · 3 Textos IA · Flyers PNG) */}
             <Reveal delay={0.22} y={18}>
-              <HeroProductStage demoPropertyHref={demo.propertyHref} />
+              <HeroProductStage demoPropertyHref={DEMO_PROPERTY_HREF} />
             </Reveal>
           </div>
         </section>
@@ -275,36 +196,26 @@ export default async function HomePage() {
                   </p>
                 </div>
 
-                {demo.catalogHref ? (
-                  <Link
-                    href={demo.catalogHref}
-                    className={`group flex items-center justify-between gap-3 rounded-2xl border border-sand bg-paper p-4 transition-[border-color,transform] duration-150 hover:border-emerald/40 active:scale-[0.99] ${FOCUS_RING}`}
-                  >
-                    <div className="flex min-w-0 items-center gap-3">
-                      <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-accent font-serif text-sm font-semibold text-on-accent">
-                        V
-                      </span>
-                      <div className="min-w-0">
-                        <p className="truncate text-sm font-semibold text-ink">Ver catálogo en vivo</p>
-                        <p className="truncate text-xs text-stone">{demo.catalogLabel}</p>
-                      </div>
-                    </div>
-                    <ArrowRight
-                      className="h-4 w-4 shrink-0 text-emerald transition-transform duration-200 group-hover:translate-x-1"
-                      aria-hidden="true"
-                    />
-                  </Link>
-                ) : (
-                  <div className="flex items-center gap-3 rounded-2xl border border-sand bg-paper p-4">
+                <Link
+                  href={DEMO_CATALOG_HREF}
+                  className={`group flex items-center justify-between gap-3 rounded-2xl border border-sand bg-paper p-4 transition-[border-color,transform] duration-150 hover:border-emerald/40 active:scale-[0.99] ${FOCUS_RING}`}
+                >
+                  <div className="flex min-w-0 items-center gap-3">
                     <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-accent font-serif text-sm font-semibold text-on-accent">
                       V
                     </span>
                     <div className="min-w-0">
-                      <p className="truncate text-sm font-semibold text-ink">Catálogo listo al registrarte</p>
-                      <p className="truncate text-xs text-stone">{demo.catalogLabel}</p>
+                      <p className="truncate text-sm font-semibold text-ink">Ver catálogo en vivo</p>
+                      <p className="truncate text-xs text-stone">
+                        {DEMO_CATALOG_HREF} · {DEMO_LISTINGS.length} propiedades
+                      </p>
                     </div>
                   </div>
-                )}
+                  <ArrowRight
+                    className="h-4 w-4 shrink-0 text-emerald transition-transform duration-200 group-hover:translate-x-1"
+                    aria-hidden="true"
+                  />
+                </Link>
               </div>
             </Reveal>
 
@@ -326,7 +237,7 @@ export default async function HomePage() {
 
                 <div className="rounded-2xl border border-sand bg-chat p-3.5">
                   <p className="rounded-xl rounded-tr-sm bg-chat-bubble px-3.5 py-2.5 text-xs leading-relaxed text-ink">
-                    &ldquo;Hola Sofía, me interesa Departamento luminoso en Miraflores (US$ 245,000)...&rdquo;
+                    &ldquo;Hola Carlos, me interesa Departamento luminoso en Miraflores (US$ 245,000)...&rdquo;
                   </p>
                 </div>
               </div>
@@ -366,7 +277,7 @@ export default async function HomePage() {
         </section>
 
         {/* Interactive Antes vs. Después */}
-        <BeforeAfterInteractive demoPropertyHref={demo.propertyHref} />
+        <BeforeAfterInteractive demoPropertyHref={DEMO_PROPERTY_HREF} />
 
         {/* 3 pasos */}
         <section id="como-funciona" className="mx-auto max-w-6xl scroll-mt-20 px-4 pt-16 sm:px-6 sm:pt-24">
@@ -442,7 +353,7 @@ export default async function HomePage() {
                     />
                   </Link>
                   <Link
-                    href={demo.propertyHref}
+                    href={DEMO_PROPERTY_HREF}
                     className={`group inline-flex min-h-12 items-center justify-center gap-2 rounded-xl border border-sand bg-paper px-6 py-3 text-sm font-semibold text-ink transition-[background-color,border-color,transform] duration-150 hover:border-emerald/40 active:scale-[0.98] ${FOCUS_RING}`}
                   >
                     <span>Ver ficha demo</span>
@@ -462,14 +373,12 @@ export default async function HomePage() {
         <div className="mx-auto flex max-w-6xl flex-col items-center justify-between gap-4 px-4 text-sm text-stone sm:flex-row sm:px-6">
           <BrandLogo size="sm" />
           <div className="flex flex-wrap items-center justify-center gap-5">
-            <Link href={demo.propertyHref} className={`hover:text-emerald ${FOCUS_RING}`}>
+            <Link href={DEMO_PROPERTY_HREF} className={`hover:text-emerald ${FOCUS_RING}`}>
               Ficha demo
             </Link>
-            {demo.catalogHref && (
-              <Link href={demo.catalogHref} className={`hover:text-emerald ${FOCUS_RING}`}>
-                Catálogo demo
-              </Link>
-            )}
+            <Link href={DEMO_CATALOG_HREF} className={`hover:text-emerald ${FOCUS_RING}`}>
+              Catálogo demo
+            </Link>
             <Link href="/login" className={`hover:text-emerald ${FOCUS_RING}`}>
               Ingresar
             </Link>

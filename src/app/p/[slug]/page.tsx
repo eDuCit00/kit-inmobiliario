@@ -21,6 +21,7 @@ import { ThemeToggle } from "@/components/theme";
 import { AgentAvatar, OperationBadge } from "@/components/ui";
 import { WhatsappFloatingCta } from "@/components/whatsapp-floating-cta";
 import { BRAND_OPEN_GRAPH } from "@/lib/brand";
+import { isDemoAgent } from "@/lib/demo-data";
 import { formatPrice, whatsappLink } from "@/lib/format";
 import { formatArea, OPERATION_LABELS, PROPERTY_TYPE_LABELS } from "@/lib/labels";
 import { getPublicProperty } from "@/lib/server/public";
@@ -29,16 +30,12 @@ import { getBackend } from "@/lib/supabase/config";
 // Siempre con datos frescos: al venderse, la ficha debe desaparecer de inmediato.
 export const dynamic = "force-dynamic";
 
-type MetadataProps = { params: Promise<{ slug: string }> };
-type PageProps = {
-  params: Promise<{ slug: string }>;
-  searchParams: Promise<{ demo?: string | string[] }>;
-};
+type PageProps = { params: Promise<{ slug: string }> };
 
 const FOCUS_RING =
   "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald";
 
-export async function generateMetadata({ params }: MetadataProps): Promise<Metadata> {
+export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
   const data = await getPublicProperty((await params).slug);
   if (!data) return { title: "Propiedad no disponible" };
   const { property } = data;
@@ -51,17 +48,13 @@ export async function generateMetadata({ params }: MetadataProps): Promise<Metad
   };
 }
 
-export default async function PropertyPage({ params, searchParams }: PageProps) {
-  const [{ slug }, { demo }] = await Promise.all([params, searchParams]);
-  const data = await getPublicProperty(slug);
+export default async function PropertyPage({ params }: PageProps) {
+  const data = await getPublicProperty((await params).slug);
   if (!data) notFound();
   const { property, agent } = data;
 
-  const isDemoPreview =
-    (typeof demo === "string" && demo === "1") ||
-    (Array.isArray(demo) && demo.includes("1")) ||
-    getBackend().kind === "demo";
-  const agentCatalogHref = isDemoPreview ? `/a/${agent.slug}?demo=1` : `/a/${agent.slug}`;
+  const isDemoPreview = isDemoAgent(agent) || getBackend().kind === "demo";
+  const agentCatalogHref = `/a/${agent.slug}`;
 
   const description = property.ai_copy?.portal ?? property.description_raw;
 
@@ -354,13 +347,13 @@ export default async function PropertyPage({ params, searchParams }: PageProps) 
 
           {/* Right column: Desktop sticky WhatsApp CTA */}
           <div className="lg:col-span-4 lg:self-stretch">
-            <WhatsappFloatingCta property={property} agent={agent} mode="desktop-card" isDemoPreview={isDemoPreview} />
+            <WhatsappFloatingCta property={property} agent={agent} mode="desktop-card" />
           </div>
         </div>
       </main>
 
       {/* Mobile fixed bottom WhatsApp CTA */}
-      <WhatsappFloatingCta property={property} agent={agent} mode="mobile-bar" isDemoPreview={isDemoPreview} />
+      <WhatsappFloatingCta property={property} agent={agent} mode="mobile-bar" />
     </div>
   );
 }

@@ -267,9 +267,22 @@ En `pro` el mensaje es "Alcanzaste tu límite diario de 50 generaciones en el pl
 
 **No guarda nada**: para conservar el texto, enviarlo como `ai_copy` en `POST` o `PATCH /api/properties`. Puede tardar varios segundos; mostrar estado de carga.
 
-## 6. Modo demo
+## 6. Demo pública y modo demo
 
-Se activa solo si faltan **las dos** claves públicas de Supabase y `NODE_ENV` no es `production`. En producción sin claves se responde `CONFIG_MISSING`; nunca se muestran datos falsos.
+Son dos cosas distintas.
+
+### Demo pública (todos los entornos)
+
+Datos ficticios y fijos de `src/lib/demo-data.ts` (agente Carlos Mendoza, 3 propiedades, fotos en `public/demo/`). `getPublicProperty` y `getPublicCatalog` los devuelven **sin consultar Supabase**, también en producción.
+
+- `/p/demo-miraflores`, `/p/demo-san-isidro`, `/p/demo-barranco` y `/a/demo`. Los enlaces de demo de la portada apuntan aquí.
+- Estas páginas muestran `DemoPreviewBar`, que avisa que es una demostración. El parámetro `?demo=1` ya no tiene efecto.
+- No da sesión ni acceso al panel o a la API. El botón de WhatsApp abre `wa.me` sin número.
+- Los slugs de la demo tienen prioridad sobre la base de datos: `demo` queda reservado para el catálogo.
+
+### Modo demo (solo desarrollo)
+
+Se activa solo si faltan **las dos** claves públicas de Supabase y `NODE_ENV` no es `production`. En producción sin claves se responde `CONFIG_MISSING`; aparte de la demo pública, nunca se muestran datos falsos.
 
 - Sesión simulada de `sofia-mendoza` (plan `free`, 2 activas): `/dashboard` abre sin login.
 - `/a/sofia-mendoza`, `/p/depa-miraflores-2d-a4f1` (USD), `/p/depa-jesus-maria-3d-b7c2` (PEN).

@@ -8,19 +8,16 @@ import { DemoPreviewBar } from "@/components/demo-preview-bar";
 import { ThemeToggle } from "@/components/theme";
 import { AgentAvatar } from "@/components/ui";
 import { BRAND_OPEN_GRAPH } from "@/lib/brand";
+import { isDemoAgent } from "@/lib/demo-data";
 import { whatsappLink } from "@/lib/format";
 import { getPublicCatalog } from "@/lib/server/public";
 import { getBackend } from "@/lib/supabase/config";
 
 export const dynamic = "force-dynamic";
 
-type MetadataProps = { params: Promise<{ slug: string }> };
-type PageProps = {
-  params: Promise<{ slug: string }>;
-  searchParams: Promise<{ demo?: string | string[] }>;
-};
+type PageProps = { params: Promise<{ slug: string }> };
 
-export async function generateMetadata({ params }: MetadataProps): Promise<Metadata> {
+export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
   const catalog = await getPublicCatalog((await params).slug);
   if (!catalog) return { title: "Catálogo no disponible" };
   const { agent, properties } = catalog;
@@ -35,16 +32,12 @@ export async function generateMetadata({ params }: MetadataProps): Promise<Metad
   };
 }
 
-export default async function CatalogPage({ params, searchParams }: PageProps) {
-  const [{ slug }, { demo }] = await Promise.all([params, searchParams]);
-  const catalog = await getPublicCatalog(slug);
+export default async function CatalogPage({ params }: PageProps) {
+  const catalog = await getPublicCatalog((await params).slug);
   if (!catalog) notFound();
   const { agent, properties } = catalog;
 
-  const isDemoPreview =
-    (typeof demo === "string" && demo === "1") ||
-    (Array.isArray(demo) && demo.includes("1")) ||
-    getBackend().kind === "demo";
+  const isDemoPreview = isDemoAgent(agent) || getBackend().kind === "demo";
 
   const contact = whatsappLink(
     agent.whatsapp_number,
@@ -94,7 +87,7 @@ export default async function CatalogPage({ params, searchParams }: PageProps) {
       </header>
 
       <main className="flex-1">
-        <CatalogView properties={properties} isDemoPreview={isDemoPreview} />
+        <CatalogView properties={properties} />
       </main>
 
       <footer className="border-t border-sand/80 bg-paper py-6 text-center">
