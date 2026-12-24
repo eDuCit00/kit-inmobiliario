@@ -774,7 +774,7 @@ export function PricingSection() {
                 "Hasta 2 propiedades activas",
                 "Ficha web pública y catálogo personal",
                 "5 generaciones IA al día",
-                "Descarga de flyers PNG (4:5 y 9:16)",
+                "Flyers PNG (4:5 y 9:16) en 2 paletas",
               ].map((item) => (
                 <li key={item} className="flex items-start gap-3">
                   <span className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-emerald-soft text-emerald">
@@ -836,7 +836,7 @@ export function PricingSection() {
                 "Propiedades activas ilimitadas",
                 "Hasta 50 generaciones IA al día",
                 "Ficha web pública y catálogo personal",
-                "Descarga de flyers PNG (4:5 y 9:16)",
+                "Flyers con 6 paletas y el color de tu marca",
               ].map((item) => (
                 <li key={item} className="flex items-start gap-3">
                   <span className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-accent text-on-accent">

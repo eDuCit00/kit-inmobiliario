@@ -79,7 +79,8 @@
 
   /*
    * Lienzo de exportación de flyers: tokens propios y fijos, independientes del tema,
-   * para que el PNG descargado sea siempre el diseño editorial claro.
+   * para que el PNG sea igual en modo claro y oscuro. Estos valores son la paleta "Claro";
+   * el estudio los sobrescribe con la paleta elegida (src/lib/flyers.ts).
    */
   --color-flyer-paper: #faf8f5;
   --color-flyer-surface: #ffffff;
@@ -89,6 +90,7 @@
   --color-flyer-emerald: #0f3d3e;
   --color-flyer-emerald-dark: #0a2c2d;
   --color-flyer-emerald-soft: #edf3f2;
+  --color-flyer-on-emerald: #ffffff;
 
   --font-serif: var(--font-fraunces), Georgia, "Times New Roman", serif;
   --font-sans: var(--font-jakarta), system-ui, -apple-system, sans-serif;

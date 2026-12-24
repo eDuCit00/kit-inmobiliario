@@ -1,0 +1,467 @@
+[
+  {
+    "escena": "gancho",
+    "duracion": 2.643,
+    "palabras": [
+      {
+        "texto": "¿Sigues",
+        "ini": 0.04,
+        "fin": 0.38
+      },
+      {
+        "texto": "mandando",
+        "ini": 0.391,
+        "fin": 0.808
+      },
+      {
+        "texto": "quince",
+        "ini": 0.819,
+        "fin": 1.137
+      },
+      {
+        "texto": "fotos",
+        "ini": 1.147,
+        "fin": 1.465
+      },
+      {
+        "texto": "sueltas",
+        "ini": 1.476,
+        "fin": 1.871
+      },
+      {
+        "texto": "por",
+        "ini": 1.882,
+        "fin": 2.025
+      },
+      {
+        "texto": "WhatsApp?",
+        "ini": 2.036,
+        "fin": 2.463
+      }
+    ]
+  },
+  {
+    "escena": "visto",
+    "duracion": 3.099,
+    "palabras": [
+      {
+        "texto": "Tu",
+        "ini": 0.04,
+        "fin": 0.163
+      },
+      {
+        "texto": "cliente",
+        "ini": 0.174,
+        "fin": 0.52
+      },
+      {
+        "texto": "ve",
+        "ini": 0.531,
+        "fin": 0.687
+      },
+      {
+        "texto": "tres,",
+        "ini": 0.699,
+        "fin": 0.989
+      },
+      {
+        "texto": "se",
+        "ini": 1.245,
+        "fin": 1.368
+      },
+      {
+        "texto": "pierde…",
+        "ini": 1.379,
+        "fin": 1.77
+      },
+      {
+        "texto": "y",
+        "ini": 1.948,
+        "fin": 2.082
+      },
+      {
+        "texto": "te",
+        "ini": 2.094,
+        "fin": 2.205
+      },
+      {
+        "texto": "deja",
+        "ini": 2.216,
+        "fin": 2.484
+      },
+      {
+        "texto": "en",
+        "ini": 2.495,
+        "fin": 2.573
+      },
+      {
+        "texto": "visto.",
+        "ini": 2.585,
+        "fin": 2.919
+      }
+    ]
+  },
+  {
+    "escena": "canva",
+    "duracion": 2.553,
+    "palabras": [
+      {
+        "texto": "Y",
+        "ini": 0.04,
+        "fin": 0.163
+      },
+      {
+        "texto": "tú,",
+        "ini": 0.174,
+        "fin": 0.386
+      },
+      {
+        "texto": "peleando",
+        "ini": 0.632,
+        "fin": 1.089
+      },
+      {
+        "texto": "con",
+        "ini": 1.1,
+        "fin": 1.29
+      },
+      {
+        "texto": "Canva",
+        "ini": 1.301,
+        "fin": 1.658
+      },
+      {
+        "texto": "a",
+        "ini": 1.669,
+        "fin": 1.703
+      },
+      {
+        "texto": "medianoche.",
+        "ini": 1.714,
+        "fin": 2.373
+      }
+    ]
+  },
+  {
+    "escena": "datos",
+    "duracion": 2.409,
+    "palabras": [
+      {
+        "texto": "¿Y",
+        "ini": 0.04,
+        "fin": 0.131
+      },
+      {
+        "texto": "el",
+        "ini": 0.142,
+        "fin": 0.245
+      },
+      {
+        "texto": "precio?",
+        "ini": 0.256,
+        "fin": 0.733
+      },
+      {
+        "texto": "Ni",
+        "ini": 1.513,
+        "fin": 1.763
+      },
+      {
+        "texto": "idea.",
+        "ini": 1.774,
+        "fin": 2.229
+      }
+    ]
+  },
+  {
+    "escena": "sube",
+    "duracion": 2.709,
+    "palabras": [
+      {
+        "texto": "Mejor",
+        "ini": 0.04,
+        "fin": 0.381
+      },
+      {
+        "texto": "haz",
+        "ini": 0.392,
+        "fin": 0.517
+      },
+      {
+        "texto": "esto:",
+        "ini": 0.529,
+        "fin": 0.79
+      },
+      {
+        "texto": "sube",
+        "ini": 1.12,
+        "fin": 1.392
+      },
+      {
+        "texto": "seis",
+        "ini": 1.404,
+        "fin": 1.699
+      },
+      {
+        "texto": "fotos",
+        "ini": 1.71,
+        "fin": 2.097
+      },
+      {
+        "texto": "a",
+        "ini": 2.108,
+        "fin": 2.154
+      },
+      {
+        "texto": "Vitri.",
+        "ini": 2.165,
+        "fin": 2.529
+      }
+    ]
+  },
+  {
+    "escena": "ficha",
+    "duracion": 3.066,
+    "palabras": [
+      {
+        "texto": "En",
+        "ini": 0.04,
+        "fin": 0.174
+      },
+      {
+        "texto": "treinta",
+        "ini": 0.185,
+        "fin": 0.431
+      },
+      {
+        "texto": "segundos",
+        "ini": 0.442,
+        "fin": 0.911
+      },
+      {
+        "texto": "tienes",
+        "ini": 0.922,
+        "fin": 1.212
+      },
+      {
+        "texto": "una",
+        "ini": 1.223,
+        "fin": 1.39
+      },
+      {
+        "texto": "ficha",
+        "ini": 1.402,
+        "fin": 1.692
+      },
+      {
+        "texto": "web",
+        "ini": 1.703,
+        "fin": 1.926
+      },
+      {
+        "texto": "así",
+        "ini": 1.937,
+        "fin": 2.183
+      },
+      {
+        "texto": "de",
+        "ini": 2.194,
+        "fin": 2.339
+      },
+      {
+        "texto": "elegante.",
+        "ini": 2.35,
+        "fin": 2.886
+      }
+    ]
+  },
+  {
+    "escena": "whatsapp",
+    "duracion": 2.764,
+    "palabras": [
+      {
+        "texto": "Con",
+        "ini": 0.04,
+        "fin": 0.183
+      },
+      {
+        "texto": "tu",
+        "ini": 0.194,
+        "fin": 0.27
+      },
+      {
+        "texto": "botón",
+        "ini": 0.281,
+        "fin": 0.588
+      },
+      {
+        "texto": "de",
+        "ini": 0.599,
+        "fin": 0.665
+      },
+      {
+        "texto": "WhatsApp,",
+        "ini": 0.676,
+        "fin": 1.147
+      },
+      {
+        "texto": "para",
+        "ini": 1.4,
+        "fin": 1.542
+      },
+      {
+        "texto": "que",
+        "ini": 1.553,
+        "fin": 1.674
+      },
+      {
+        "texto": "te",
+        "ini": 1.685,
+        "fin": 1.74
+      },
+      {
+        "texto": "escriban",
+        "ini": 1.751,
+        "fin": 2.167
+      },
+      {
+        "texto": "directo.",
+        "ini": 2.178,
+        "fin": 2.584
+      }
+    ]
+  },
+  {
+    "escena": "ia",
+    "duracion": 1.936,
+    "palabras": [
+      {
+        "texto": "La",
+        "ini": 0.04,
+        "fin": 0.245
+      },
+      {
+        "texto": "IA",
+        "ini": 0.256,
+        "fin": 0.483
+      },
+      {
+        "texto": "te",
+        "ini": 0.495,
+        "fin": 0.585
+      },
+      {
+        "texto": "escribe",
+        "ini": 0.597,
+        "fin": 0.972
+      },
+      {
+        "texto": "los",
+        "ini": 0.983,
+        "fin": 1.176
+      },
+      {
+        "texto": "textos.",
+        "ini": 1.188,
+        "fin": 1.756
+      }
+    ]
+  },
+  {
+    "escena": "flyers",
+    "duracion": 2.876,
+    "palabras": [
+      {
+        "texto": "Y",
+        "ini": 0.04,
+        "fin": 0.118
+      },
+      {
+        "texto": "descargas",
+        "ini": 0.129,
+        "fin": 0.62
+      },
+      {
+        "texto": "tus",
+        "ini": 0.632,
+        "fin": 0.788
+      },
+      {
+        "texto": "flyers,",
+        "ini": 0.799,
+        "fin": 1.368
+      },
+      {
+        "texto": "listos",
+        "ini": 1.625,
+        "fin": 1.982
+      },
+      {
+        "texto": "para",
+        "ini": 1.993,
+        "fin": 2.149
+      },
+      {
+        "texto": "publicar.",
+        "ini": 2.161,
+        "fin": 2.696
+      }
+    ]
+  },
+  {
+    "escena": "cierre",
+    "duracion": 4.024,
+    "palabras": [
+      {
+        "texto": "Pruébalo",
+        "ini": 0.04,
+        "fin": 0.399
+      },
+      {
+        "texto": "gratis",
+        "ini": 0.41,
+        "fin": 0.792
+      },
+      {
+        "texto": "con",
+        "ini": 0.804,
+        "fin": 0.966
+      },
+      {
+        "texto": "tu",
+        "ini": 0.977,
+        "fin": 1.082
+      },
+      {
+        "texto": "próxima",
+        "ini": 1.093,
+        "fin": 1.533
+      },
+      {
+        "texto": "propiedad.",
+        "ini": 1.545,
+        "fin": 2.077
+      },
+      {
+        "texto": "Link",
+        "ini": 2.884,
+        "fin": 3.219
+      },
+      {
+        "texto": "en",
+        "ini": 3.231,
+        "fin": 3.312
+      },
+      {
+        "texto": "el",
+        "ini": 3.323,
+        "fin": 3.428
+      },
+      {
+        "texto": "perfil.",
+        "ini": 3.439,
+        "fin": 3.844
+      }
+    ]
+  }
+]

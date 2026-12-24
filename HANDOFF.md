@@ -107,6 +107,20 @@ La cuenta demo ya tiene sus 2 activas: crear otra devuelve `PLAN_LIMIT_REACHED`.
 - **Pendiente:** el trigger de alta puede asignar el slug `demo` a quien se registre con el nombre "Demo"; su catálogo quedaría tapado por el de la demo. Reservarlo requiere una migración.
 - **Verificado:** `tsc`, `npm run lint`, `npm test` (58/58) y `npm run build`. Con `next start`, las 3 fichas y `/a/demo` responden 200; revisadas en Chrome headless a 390 y 1280 px, solo en oscuro.
 
+## Construido (23-12-2026 — Estudio de flyers: zonas seguras y colores por plan)
+- **Archivos:** reglas en `src/lib/flyers.ts` (formatos, zonas seguras, paletas, plan), diseño en `src/components/flyer-canvas.tsx`, controles y exportación en `flyer-studio.tsx`. Contrato en `SPEC.md` §2 y §7. Sin cambios de API ni de base de datos.
+- **Zonas seguras:** las 3 plantillas se rehicieron para respetarlas en 9:16 y 4:5. Interruptor "Ver zona segura IG/TikTok" en la vista previa.
+- **Colores:** 2 paletas en Gratis; 4 más y color propio en Pro. Invitación a Pro discreta dentro de la tarjeta.
+- **Marca de agua:** es el primer control y quitarla es gratis por ahora. Para volverlo exclusivo de Pro: `FREE_WATERMARK_REMOVAL = false` en `src/lib/flyers.ts`; la invitación ya está hecha.
+- **Corregido:** el PNG de Mosaico repetía la primera foto en los tres huecos, porque la caché de `html-to-image` ignora la consulta de `/_next/image?url=…` (`includeQueryParams`).
+- **Portada:** la lista de cada plan menciona sus paletas.
+- `tsconfig.json` excluye `data/` (skills de Remotion sin versionar), que rompía `tsc`.
+
+## Verificado (23-12-2026 — Estudio de flyers)
+- En Chrome headless a 390×844, midiendo cada texto del lienzo en las 6 combinaciones de formato y plantilla, con datos normales y extremos: ninguno sale de la zona segura. PNG de 1080×1350 y 1080×1920.
+- El PNG es idéntico con las guías activadas y sin ellas, y si se descarga a mitad de una transición de paleta.
+- Pro, en escritorio y modo oscuro: paletas, color propio y código no válido. **Sin probar:** Safari/iOS y dispositivos reales.
+
 ## Configurar servicios reales
 1. **Supabase:** crea un proyecto nuevo. Ejecuta `001_init.sql` en el SQL Editor. En Authentication > URL Configuration, pon la URL del sitio y añade `http://localhost:3000/auth/callback` y la de producción a las redirecciones. `seed.sql` es **solo para desarrollo**: crea un usuario con contraseña conocida.
 2. **R2:** crea el bucket, conéctale un dominio público y un token con lectura y escritura solo sobre ese bucket. Agrega esta regla CORS con tus dominios:
@@ -140,6 +154,7 @@ Cada fallo deja una línea `[generate-copy]` en los logs de Vercel con el HTTP y
 - La UI no muestra cuántas generaciones de IA quedan. Requeriría un endpoint nuevo (por ejemplo `GET /api/ai-usage`).
 
 ## Notas
+- **Video de lanzamiento:** proyecto Remotion independiente en `marketing/video-lanzamiento/` (ver su `README.md`). `marketing` está excluido en `tsconfig.json` y `eslint.config.mjs` para que el build de la app no lo compile.
 - `AGENTS.md` lo genera `next dev`; conviene dejarlo en el repositorio.
 - TypeScript 6 y ESLint 9 están fijados a propósito: `eslint-config-next` aún no admite TypeScript 7.
 - Si ves un aviso de hidratación con `cz-shortcut-listen`, lo causa la extensión ColorZilla.

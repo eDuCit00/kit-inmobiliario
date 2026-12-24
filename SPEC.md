@@ -29,6 +29,19 @@ Contrato del proyecto. Si el código y este archivo se contradicen, se corrige u
 - Sin cupo responde `429 AI_RATE_LIMIT_REACHED` **sin llamar a Gemini**.
 - Solo cuentan las generaciones exitosas. El cupo se reserva antes de llamar a Gemini (así las peticiones simultáneas no superan el tope) y se devuelve si la generación falla. Una entrada inválida tampoco consume cupo.
 
+### Flyers por plan
+
+Reglas en `src/lib/flyers.ts`. El flyer se genera entero en el navegador, así que estas diferencias son de interfaz: no hay endpoint que las haga cumplir.
+
+| | `free` | `pro` |
+|---|---|---|
+| Paletas | 2: Claro y Oscuro | las 2 base, 4 premium (Medianoche, Terracota, Oliva, Borgoña) y color propio en Hex |
+| Quitar "Creado con vitri" | sí, mientras `FREE_WATERMARK_REMOVAL` sea `true` (oferta de entrada) | sí |
+
+- El pie "Creado con vitri" sale por defecto en ambos planes.
+- Una opción de Pro pulsada en `free` muestra una invitación en la propia tarjeta y no cambia el flyer.
+- El color propio elige la base clara u oscura según el tono y solo lo oscurece si no llega a contraste AA.
+
 ## 3. Base de datos
 
 Fuente: `supabase/migrations/001_init.sql`.
@@ -299,7 +312,8 @@ Estética editorial inmobiliaria moderna: se parece más a una revista de arquit
 - **Neutros cálidos** como base, un solo acento (paleta "Esmeralda editorial"). Tokens semánticos en `src/app/globals.css`, con valor claro y oscuro: `paper`, `surface`, `sand`, `stone`, `ink`, `clay`, `emerald`, `emerald-soft`, `accent` (+ `accent-hover`, `on-accent`), `danger`, `chat`. Fijos: `scrim` (velo de modales y fotos). Nada de `bg-white` ni `text-black` en la interfaz; `text-white` solo sobre fotos o `scrim`.
 - **Modo claro y oscuro.** `data-theme` en `<html>`; lo fija antes de pintar el script de `src/components/theme.tsx` (preferencia en `localStorage` con clave `kit-theme`, si no la hay sigue a `prefers-color-scheme`). Selector `ThemeToggle` en la barra superior de cada pantalla.
 - **Marca.** Nombre, tagline, descripción y OpenGraph común en `src/lib/brand.ts` (`BRAND_NAME`, `BRAND_TAGLINE`, `BRAND_DESCRIPTION`, `BRAND_OPEN_GRAPH`); en textos se escribe "Vitri" y el logo dice "vitri". Logo en `src/components/brand-logo.tsx`: `BrandLogo` (isotipo `emerald` + wordmark `ink`, tamaños `xs`–`lg`), `BrandMark` (solo isotipo, `currentColor`) y `BrandTile` (isotipo blanco sobre `accent`). Favicon: `src/app/icon.svg`, loseta `#0f3d3e` que pasa a `#2e7d73` con `prefers-color-scheme: dark`. Una página que define `openGraph` debe esparcir `BRAND_OPEN_GRAPH`, porque Next reemplaza el del layout en vez de combinarlo. El logo no va en el lienzo de flyers (usa tokens de tema, no `flyer-*`). Los identificadores internos siguen igual: paquete `kit-inmobiliario`, clave `kit-theme` de `localStorage`, variables de entorno, bucket de R2 y tablas.
-- **Flyers aislados del tema.** El lienzo de exportación de `flyer-studio.tsx` usa solo tokens fijos `flyer-*`: el PNG es igual en ambos modos.
+- **Flyers aislados del tema.** El lienzo de exportación de `flyer-studio.tsx` usa solo tokens `flyer-*` (y `scrim`): el PNG es igual en ambos modos. Cada paleta sobrescribe esos tokens con variables CSS; el diseño está en `flyer-canvas.tsx`.
+- **Zonas seguras de flyers** (`FLYER_FORMATS`). 9:16 (1080×1920): 250 px arriba, 420 abajo, 170 a la derecha y 60 a la izquierda. 4:5 (1080×1350): 80 px por lado. Ningún texto las invade; las fotos y los fondos sí llegan al borde. Las guías de la vista previa van fuera del nodo que se exporta.
 - Contraseñas con botón para mostrar/ocultar (`PasswordField`); el registro exige confirmarla.
 - Las constantes que use un Server Component (`PROPERTY_TYPE_LABELS`, `OPERATION_LABELS`, `formatArea`) se importan de `src/lib/labels.ts`, no de un módulo `"use client"`.
 - **Jerarquía:** primero **precio** y **distrito**, luego metraje, dormitorios y baños, y al final el título y la descripción.

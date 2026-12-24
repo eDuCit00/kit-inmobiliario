@@ -1,71 +1,182 @@
 "use client";
 
 import { toPng } from "html-to-image";
+import { AnimatePresence, MotionConfig, motion, useAnimate } from "framer-motion";
 import {
-  Bath,
-  BedDouble,
-  Building2,
+  ArrowRight,
+  Bookmark,
   Check,
   Download,
+  Heart,
   Loader2,
-  MapPin,
-  Maximize2,
+  Lock,
   MessageCircle,
-  Phone,
+  Palette,
+  Send,
+  Sparkles,
+  X,
 } from "lucide-react";
 import Image from "next/image";
 import { useEffect, useRef, useState } from "react";
-import { formatPrice } from "@/lib/format";
+import {
+  canHideWatermark,
+  canUsePalette,
+  FLYER_FORMATS,
+  FLYER_PALETTES,
+  flyerColors,
+  flyerColorVars,
+  normalizeHex,
+  type FlyerFormat,
+  type FlyerPaletteId,
+  type FlyerTemplate,
+} from "@/lib/flyers";
+import { PRO_UPGRADE_WHATSAPP_URL } from "@/lib/plans";
 import type { Agent, Property } from "@/lib/schemas";
-import { formatArea, OPERATION_LABELS, PROPERTY_TYPE_LABELS } from "./ui";
+import { FlyerCanvas } from "./flyer-canvas";
+import { AnimatedCheck } from "./motion";
 
-type FlyerFormat = "post" | "story";
-type FlyerTemplate = "impacto" | "mosaico" | "resumen";
-
-const FORMATS: Record<FlyerFormat, { label: string; sub: string; width: number; height: number }> = {
-  post: { label: "Post 4:5", sub: "1080 × 1350", width: 1080, height: 1350 },
-  story: { label: "Story / TikTok 9:16", sub: "1080 × 1920", width: 1080, height: 1920 },
-};
+const LINEAR_EASE = [0.22, 1, 0.36, 1] as const;
+const SMOOTH = { duration: 0.35, ease: LINEAR_EASE } as const;
+const FOCUS_RING = "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald";
+const CARD = "rounded-2xl border border-sand bg-surface p-5";
+const HEADING = "text-sm font-semibold text-ink";
 
 const TEMPLATES: { key: FlyerTemplate; label: string; desc: string }[] = [
   { key: "impacto", label: "Portada Impacto", desc: "Foto a sangre + tarjeta editorial" },
-  { key: "mosaico", label: "Mosaico 3 Fotos", desc: "Collage limpio + barra de íconos" },
+  { key: "mosaico", label: "Mosaico 3 Fotos", desc: "Collage limpio + datos clave" },
   { key: "resumen", label: "Ficha Resumen", desc: "Lámina final de carrusel + CTA" },
 ];
 
-function extractHighlights(property: Property): string[] {
-  const source = property.ai_copy?.portal ?? property.description_raw ?? "";
-  const sentences = source
-    .split(/[\n.]+/)
-    .map((s) => s.trim())
-    .filter((s) => s.length > 10);
-  return sentences.slice(0, 3);
+type Upsell = "color" | "watermark";
+
+const UPSELL_TEXT: Record<Upsell, string> = {
+  color: "Usa 4 paletas premium o el color exacto de tu marca.",
+  watermark: "Descarga tus flyers sin el pie “Creado con vitri”.",
+};
+
+function ProBadge() {
+  return (
+    <span className="inline-flex items-center gap-1 rounded-full bg-accent px-2 py-0.5 text-xs font-semibold text-on-accent">
+      <Sparkles className="h-3 w-3" aria-hidden="true" />
+      Pro
+    </span>
+  );
 }
 
-function FlyerPhoto({ src, alt }: { src: string | undefined; alt: string }) {
-  if (!src) {
-    return (
-      <div className="flex h-full w-full flex-col items-center justify-center gap-4 bg-gradient-to-br from-flyer-emerald to-flyer-emerald-dark text-white/70">
-        <Building2 className="h-20 w-20" aria-hidden="true" />
-        <span className="text-2xl font-medium">Sin fotografía</span>
-      </div>
-    );
-  }
+/** Invitación a Pro dentro de la tarjeta: no tapa nada y se puede cerrar. */
+function ProInvite({ reason, onClose }: { reason: Upsell; onClose: () => void }) {
   return (
-    <Image
-      src={src}
-      alt={alt}
-      fill
-      loading="eager"
-      sizes="1080px"
-      className="object-cover"
-    />
+    <motion.div
+      initial={{ opacity: 0, y: -6, scale: 0.98 }}
+      animate={{ opacity: 1, y: 0, scale: 1 }}
+      exit={{ opacity: 0, y: -4, transition: { duration: 0.14 } }}
+      transition={{ duration: 0.24, ease: LINEAR_EASE }}
+      role="status"
+      className="mt-4 flex items-start gap-2 rounded-xl border border-emerald/25 bg-emerald-soft py-1.5 pr-1.5 pl-3.5"
+    >
+      <div className="min-w-0 flex-1 py-2">
+        <motion.span
+          initial={{ scale: 0.6 }}
+          animate={{ scale: 1 }}
+          transition={{ type: "spring", stiffness: 460, damping: 20, delay: 0.06 }}
+          className="inline-flex"
+        >
+          <ProBadge />
+        </motion.span>
+        <p className="mt-1 text-sm leading-snug text-ink">{UPSELL_TEXT[reason]}</p>
+        <a
+          href={PRO_UPGRADE_WHATSAPP_URL}
+          target="_blank"
+          rel="noreferrer"
+          className={`group inline-flex min-h-11 items-center gap-1.5 rounded-lg text-sm font-semibold text-emerald hover:underline ${FOCUS_RING}`}
+        >
+          Activar Pro por WhatsApp
+          <ArrowRight
+            className="h-4 w-4 transition-transform duration-200 group-hover:translate-x-0.5"
+            aria-hidden="true"
+          />
+        </a>
+      </div>
+      <button
+        type="button"
+        onClick={onClose}
+        aria-label="Cerrar aviso de Pro"
+        className={`inline-flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center rounded-xl text-stone transition-colors hover:text-ink ${FOCUS_RING}`}
+      >
+        <X className="h-4 w-4" aria-hidden="true" />
+      </button>
+    </motion.div>
+  );
+}
+
+function SwitchTrack({ on }: { on: boolean }) {
+  return (
+    <span
+      aria-hidden="true"
+      className={`relative h-7 w-12 shrink-0 rounded-full border transition-colors duration-200 ${
+        on ? "border-accent bg-accent" : "border-stone/60 bg-paper"
+      }`}
+    >
+      <motion.span
+        initial={false}
+        animate={{ x: on ? 22 : 3 }}
+        transition={{ type: "spring", stiffness: 520, damping: 34 }}
+        className={`absolute top-[3px] left-0 h-5 w-5 rounded-full ${on ? "bg-on-accent" : "bg-stone"}`}
+      />
+    </span>
+  );
+}
+
+/** Guías de pantalla. Van fuera del nodo que se exporta, así que nunca llegan al PNG. */
+function SafeZoneOverlay({ format }: { format: FlyerFormat }) {
+  const { safe, width, height } = FLYER_FORMATS[format];
+  const isStory = format === "story";
+  const x = (value: number) => `${(value / width) * 100}%`;
+  const y = (value: number) => `${(value / height) * 100}%`;
+  const band = "absolute flex items-center justify-center bg-scrim/60 text-center text-xs font-medium text-white";
+  const middle = { top: y(safe.top), bottom: y(safe.bottom) };
+
+  return (
+    <motion.div
+      key={format}
+      data-safe-overlay
+      aria-hidden="true"
+      initial={{ opacity: 0 }}
+      animate={{ opacity: 1 }}
+      exit={{ opacity: 0 }}
+      transition={{ duration: 0.22, ease: LINEAR_EASE }}
+      className="pointer-events-none absolute inset-0"
+    >
+      <div className={`${band} inset-x-0 top-0`} style={{ height: y(safe.top) }}>
+        {isStory ? "Perfil y pestañas" : "Margen de 80 px"}
+      </div>
+      <div className={`${band} left-0`} style={{ ...middle, width: x(safe.left) }} />
+      <div className={`${band} right-0 flex-col justify-end gap-4 pb-3`} style={{ ...middle, width: x(safe.right) }}>
+        {isStory && [Heart, MessageCircle, Bookmark, Send].map((Icon, i) => <Icon key={i} className="h-5 w-5" />)}
+      </div>
+      <div className={`${band} inset-x-0 bottom-0 px-4`} style={{ height: y(safe.bottom) }}>
+        {isStory && "Usuario, descripción y música"}
+      </div>
+      <div
+        className="absolute border-2 border-dashed border-white"
+        style={{ ...middle, left: x(safe.left), right: x(safe.right) }}
+      />
+    </motion.div>
   );
 }
 
 export function FlyerStudio({ property, agent }: { property: Property; agent: Agent }) {
+  const isPro = agent.plan === "pro";
+  const watermarkUnlocked = canHideWatermark(agent.plan);
+
   const [format, setFormat] = useState<FlyerFormat>("post");
   const [template, setTemplate] = useState<FlyerTemplate>("impacto");
+  const [paletteId, setPaletteId] = useState<FlyerPaletteId>("claro");
+  const [customHex, setCustomHex] = useState("#1f4e8c");
+  const [hexDraft, setHexDraft] = useState("#1f4e8c");
+  const [hideWatermark, setHideWatermark] = useState(false);
+  const [upsell, setUpsell] = useState<Upsell | null>(null);
+  const [showSafeZone, setShowSafeZone] = useState(false);
   const [coverIndex, setCoverIndex] = useState(0);
   const [exporting, setExporting] = useState(false);
   const [exported, setExported] = useState(false);
@@ -73,38 +184,71 @@ export function FlyerStudio({ property, agent }: { property: Property; agent: Ag
 
   const previewContainerRef = useRef<HTMLDivElement>(null);
   const exportNodeRef = useRef<HTMLDivElement>(null);
-  const [previewWidth, setPreviewWidth] = useState(340);
-
-  const dims = FORMATS[format];
+  const [fadeRef, animateFade] = useAnimate<HTMLDivElement>();
+  const [available, setAvailable] = useState({ width: 340, height: 460 });
 
   useEffect(() => {
     const el = previewContainerRef.current;
     if (!el) return;
-    const update = () => {
-      const next = Math.max(240, Math.min(el.clientWidth, format === "story" ? 390 : 480));
-      setPreviewWidth(next);
-    };
+    const update = () =>
+      // En móvil la vista previa es más baja para que los controles asomen debajo.
+      setAvailable({ width: el.clientWidth, height: window.innerWidth < 1024 ? 460 : 640 });
     update();
     const observer = new ResizeObserver(update);
     observer.observe(el);
     return () => observer.disconnect();
-  }, [format]);
+  }, []);
 
+  const dims = FLYER_FORMATS[format];
+  const previewWidth = Math.round(Math.min(available.width, 480, (available.height * dims.width) / dims.height));
   const scale = previewWidth / dims.width;
-  const scaledHeight = Math.round(dims.height * scale);
+  const previewHeight = Math.round(dims.height * scale);
 
-  // Rotate photos so selected coverIndex is always first
-  const orderedPhotos =
-    property.photos.length > 0
-      ? [...property.photos.slice(coverIndex), ...property.photos.slice(0, coverIndex)]
-      : [];
+  const colorVars = flyerColorVars(flyerColors(paletteId, customHex));
+  const hexIsValid = normalizeHex(hexDraft) !== null;
 
-  const priceDisplay = `${formatPrice(property)}${property.operation === "alquiler" ? " / mes" : ""}`;
-  const operationLabel = OPERATION_LABELS[property.operation].toUpperCase();
-  const typeLabel = PROPERTY_TYPE_LABELS[property.property_type];
-  const phoneDisplay = agent.whatsapp_number ?? "Consulta por WhatsApp";
-  const highlights = extractHighlights(property);
-  const isStory = format === "story";
+  // La foto elegida como portada va primero.
+  const orderedPhotos = [...property.photos.slice(coverIndex), ...property.photos.slice(0, coverIndex)];
+
+  // El fundido va en un envoltorio: el nodo de exportación no se desmonta ni cambia de opacidad.
+  function fadeIn() {
+    if (fadeRef.current) animateFade(fadeRef.current, { opacity: [0, 1] }, SMOOTH);
+  }
+
+  function onFormat(next: FlyerFormat) {
+    if (next === format) return;
+    setFormat(next);
+    fadeIn();
+  }
+
+  function onTemplate(next: FlyerTemplate) {
+    if (next === template) return;
+    setTemplate(next);
+    fadeIn();
+  }
+
+  function onPalette(next: FlyerPaletteId) {
+    if (!canUsePalette(agent.plan, next)) {
+      setUpsell("color");
+      return;
+    }
+    setPaletteId(next);
+    setUpsell(null);
+  }
+
+  function onHex(value: string) {
+    setHexDraft(value);
+    const hex = normalizeHex(value);
+    if (hex) setCustomHex(hex);
+  }
+
+  function onWatermark() {
+    if (!watermarkUnlocked) {
+      setUpsell("watermark");
+      return;
+    }
+    setHideWatermark((current) => !current);
+  }
 
   async function onDownloadPng() {
     const node = exportNodeRef.current;
@@ -112,6 +256,9 @@ export function FlyerStudio({ property, agent }: { property: Property; agent: Ag
     setExporting(true);
     setExported(false);
     setExportError("");
+
+    // Colores finales en el propio nodo: si la transición de paleta sigue en curso, el PNG no la hereda.
+    for (const [name, value] of Object.entries(colorVars)) node.style.setProperty(name, value);
 
     try {
       if ("fonts" in document) {
@@ -135,6 +282,8 @@ export function FlyerStudio({ property, agent }: { property: Property; agent: Ag
         height: dims.height,
         pixelRatio: 1,
         cacheBust: true,
+        // Todas las fotos salen de `/_next/image?url=…`: sin esto la caché ignora la consulta y repite la primera.
+        includeQueryParams: true,
       });
 
       const link = document.createElement("a");
@@ -147,378 +296,313 @@ export function FlyerStudio({ property, agent }: { property: Property; agent: Ag
     } catch {
       setExportError("No pudimos generar el PNG en este intento. Intenta nuevamente.");
     } finally {
+      for (const name of Object.keys(colorVars)) node.style.removeProperty(name);
       setExporting(false);
     }
   }
 
   return (
-    <div className="grid grid-cols-1 gap-8 lg:grid-cols-12 lg:items-start">
-      {/* Controls column */}
-      <div className="flex flex-col gap-6 lg:col-span-5">
-        {/* Format selector */}
-        <section className="rounded-2xl border border-sand bg-surface p-5">
-          <h2 className="text-xs font-semibold tracking-widest text-emerald uppercase">1. Formato</h2>
-          <div className="mt-3 grid grid-cols-2 gap-2.5">
-            {(Object.entries(FORMATS) as [FlyerFormat, (typeof FORMATS)[FlyerFormat]][]).map(([key, item]) => (
-              <button
-                key={key}
-                type="button"
-                onClick={() => setFormat(key)}
-                className={`flex min-h-14 cursor-pointer flex-col items-start justify-center rounded-xl border px-3.5 py-2.5 text-left transition-colors ${
-                  format === key
-                    ? "border-accent bg-accent text-on-accent"
-                    : "border-sand bg-paper text-ink hover:border-emerald/40"
-                }`}
+    <MotionConfig reducedMotion="user">
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-12 lg:items-start lg:gap-8">
+        {/* Vista previa: primero en móvil, a la derecha en escritorio */}
+        <div
+          ref={previewContainerRef}
+          className="flex min-w-0 flex-col items-center lg:sticky lg:top-24 lg:order-last lg:col-span-7"
+        >
+          <motion.div
+            initial={false}
+            animate={{ width: previewWidth, height: previewHeight }}
+            transition={SMOOTH}
+            className="relative overflow-hidden rounded-2xl border border-sand bg-surface shadow-sm"
+          >
+            <div ref={fadeRef}>
+              <motion.div
+                initial={false}
+                animate={{ scale }}
+                transition={SMOOTH}
+                style={{ width: dims.width, height: dims.height, originX: 0, originY: 0 }}
               >
-                <span className="text-sm font-semibold">{item.label}</span>
-                <span className={`text-xs tabular-nums ${format === key ? "text-on-accent/80" : "text-stone"}`}>
-                  {item.sub}
-                </span>
-              </button>
-            ))}
-          </div>
-        </section>
+                <motion.div initial={false} animate={colorVars} transition={SMOOTH}>
+                  {/* Nodo a tamaño real (1080×1350 o 1080×1920) que captura html-to-image */}
+                  <div
+                    ref={exportNodeRef}
+                    data-flyer-export
+                    style={{ width: dims.width, height: dims.height }}
+                    className="relative overflow-hidden bg-flyer-paper font-sans text-flyer-ink scheme-light"
+                  >
+                    <FlyerCanvas
+                      property={property}
+                      agent={agent}
+                      photos={orderedPhotos}
+                      format={format}
+                      template={template}
+                      watermark={!hideWatermark}
+                    />
+                  </div>
+                </motion.div>
+              </motion.div>
+            </div>
+            <AnimatePresence>{showSafeZone && <SafeZoneOverlay format={format} />}</AnimatePresence>
+          </motion.div>
 
-        {/* Template selector */}
-        <section className="rounded-2xl border border-sand bg-surface p-5">
-          <h2 className="text-xs font-semibold tracking-widest text-emerald uppercase">2. Plantilla</h2>
-          <div className="mt-3 flex flex-col gap-2.5">
-            {TEMPLATES.map((item) => (
-              <button
-                key={item.key}
-                type="button"
-                onClick={() => setTemplate(item.key)}
-                className={`flex min-h-14 cursor-pointer items-center justify-between gap-3 rounded-xl border px-4 py-3 text-left transition-colors ${
-                  template === item.key
-                    ? "border-emerald bg-emerald-soft/80 text-ink"
-                    : "border-sand bg-paper text-ink hover:border-emerald/40"
-                }`}
-              >
-                <div>
-                  <p className="text-sm font-semibold text-ink">{item.label}</p>
-                  <p className="text-xs text-stone">{item.desc}</p>
-                </div>
-                <span
-                  className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-full border ${
-                    template === item.key ? "border-accent bg-accent text-on-accent" : "border-sand bg-surface"
-                  }`}
-                >
-                  {template === item.key && <Check className="h-3.5 w-3.5" />}
-                </span>
-              </button>
-            ))}
-          </div>
-        </section>
+          <button
+            type="button"
+            role="switch"
+            aria-checked={showSafeZone}
+            onClick={() => setShowSafeZone((current) => !current)}
+            className={`mt-3 inline-flex min-h-11 cursor-pointer items-center gap-3 rounded-xl px-3 text-sm font-semibold text-ink ${FOCUS_RING}`}
+          >
+            <SwitchTrack on={showSafeZone} />
+            Ver zona segura IG/TikTok
+          </button>
+          <p className="text-center text-xs text-stone">Las guías solo se ven aquí, no salen en tu PNG.</p>
+        </div>
 
-        {/* Cover photo selector */}
-        {property.photos.length > 1 && (
-          <section className="rounded-2xl border border-sand bg-surface p-5">
-            <h2 className="text-xs font-semibold tracking-widest text-emerald uppercase">3. Foto principal</h2>
-            <div className="mt-3 flex flex-wrap gap-2.5">
-              {property.photos.map((src, index) => (
+        {/* Controles. Se bloquean al exportar para que el PNG sea justo lo que se ve. */}
+        <fieldset disabled={exporting} className="flex min-w-0 flex-col gap-5 lg:col-span-5">
+          <legend className="sr-only">Opciones del flyer</legend>
+
+          <section className={CARD}>
+            <button
+              type="button"
+              role="switch"
+              aria-checked={hideWatermark}
+              aria-label="Quitar marca de agua"
+              onClick={onWatermark}
+              className={`flex min-h-11 w-full cursor-pointer items-center justify-between gap-4 rounded-lg text-left ${FOCUS_RING}`}
+            >
+              <span>
+                <span className="flex flex-wrap items-center gap-2 text-sm font-semibold text-ink">
+                  Quitar marca de agua
+                  {!isPro &&
+                    (watermarkUnlocked ? (
+                      <span className="rounded-full bg-emerald-soft px-2 py-0.5 text-xs font-semibold text-emerald">
+                        Gratis
+                      </span>
+                    ) : (
+                      <ProBadge />
+                    ))}
+                </span>
+                <span className="mt-0.5 block text-xs text-stone">
+                  {hideWatermark ? "Tu flyer sale sin el pie de vitri." : "Incluye el pie “Creado con vitri”."}
+                </span>
+              </span>
+              <SwitchTrack on={hideWatermark} />
+            </button>
+            <AnimatePresence>
+              {upsell === "watermark" && <ProInvite reason="watermark" onClose={() => setUpsell(null)} />}
+            </AnimatePresence>
+          </section>
+
+          <section className={CARD}>
+            <h2 className={HEADING}>Formato</h2>
+            <div className="mt-3 grid grid-cols-2 gap-2.5">
+              {(["post", "story"] as const).map((key) => (
                 <button
-                  key={`${src}-${index}`}
+                  key={key}
                   type="button"
-                  onClick={() => setCoverIndex(index)}
-                  aria-label={`Elegir foto ${index + 1} como portada`}
-                  className={`relative h-16 w-16 cursor-pointer overflow-hidden rounded-xl border-2 transition-all ${
-                    coverIndex === index ? "border-emerald ring-2 ring-emerald/20" : "border-transparent opacity-75 hover:opacity-100"
+                  aria-pressed={format === key}
+                  onClick={() => onFormat(key)}
+                  className={`flex min-h-14 cursor-pointer flex-col items-start justify-center rounded-xl border px-3.5 py-2.5 text-left transition-colors ${FOCUS_RING} ${
+                    format === key
+                      ? "border-accent bg-accent text-on-accent"
+                      : "border-sand bg-paper text-ink hover:border-emerald/40"
                   }`}
                 >
-                  <Image src={src} alt="" fill sizes="64px" className="object-cover" />
+                  <span className="text-sm font-semibold">{FLYER_FORMATS[key].label}</span>
+                  <span className={`text-xs tabular-nums ${format === key ? "text-on-accent" : "text-stone"}`}>
+                    {FLYER_FORMATS[key].sub}
+                  </span>
                 </button>
               ))}
             </div>
           </section>
-        )}
 
-        {/* Download CTA */}
-        <div className="flex flex-col gap-2.5">
-          <button
-            type="button"
-            disabled={exporting}
-            onClick={onDownloadPng}
-            className="inline-flex min-h-12 w-full cursor-pointer items-center justify-center gap-2 rounded-xl bg-accent px-5 py-3 text-base font-semibold text-on-accent transition-colors hover:bg-accent-hover disabled:opacity-60"
-          >
-            {exporting ? (
-              <>
-                <Loader2 className="h-5 w-5 animate-spin" aria-hidden="true" />
-                Generando PNG ({dims.sub})...
-              </>
-            ) : exported ? (
-              <>
-                <Check className="h-5 w-5" aria-hidden="true" />
-                ¡Flyer descargado!
-              </>
-            ) : (
-              <>
-                <Download className="h-5 w-5" aria-hidden="true" />
-                Descargar PNG en alta resolución
-              </>
-            )}
-          </button>
-          <p className="text-center text-xs text-stone">
-            Exportado 100% en tu navegador a {dims.sub} px · Listo para Instagram, WhatsApp y TikTok.
-          </p>
-          {exportError && (
-            <p role="alert" className="rounded-xl border border-clay/30 bg-clay/5 px-3.5 py-2.5 text-center text-sm text-clay">
-              {exportError}
-            </p>
-          )}
-        </div>
-      </div>
-
-      {/* Live Preview column */}
-      <div className="flex flex-col items-center lg:col-span-7" ref={previewContainerRef}>
-        <div className="mb-3 flex w-full items-center justify-between" style={{ maxWidth: `${previewWidth}px` }}>
-          <span className="text-xs font-semibold tracking-wider text-stone uppercase">Vista previa en vivo</span>
-          <span className="text-xs font-medium text-emerald tabular-nums">{dims.sub} px</span>
-        </div>
-
-        {/* Scaled viewport wrapper */}
-        <div
-          className="overflow-hidden rounded-2xl border border-sand bg-flyer-paper shadow-sm"
-          style={{ width: `${previewWidth}px`, height: `${scaledHeight}px` }}
-        >
-          <div
-            style={{
-              width: `${dims.width}px`,
-              height: `${dims.height}px`,
-              transform: `scale(${scale})`,
-              transformOrigin: "top left",
-            }}
-          >
-            {/* Actual unscaled 1080x1350 or 1080x1920 node captured by html-to-image */}
-            <div
-              ref={exportNodeRef}
-              style={{ width: `${dims.width}px`, height: `${dims.height}px` }}
-              className="relative overflow-hidden bg-flyer-paper font-sans text-flyer-ink scheme-light"
-            >
-              {/* TEMPLATE A: PORTADA IMPACTO */}
-              {template === "impacto" && (
-                <div className="relative h-full w-full">
-                  <FlyerPhoto src={orderedPhotos[0]} alt={property.title} />
-                  <div className="absolute inset-0 bg-gradient-to-t from-flyer-ink/90 via-flyer-ink/25 to-flyer-ink/20" />
-
-                  {/* Top operation badge */}
-                  <div className="absolute top-14 left-14 flex items-center gap-4">
-                    <span className="rounded-full bg-flyer-emerald px-8 py-3.5 text-2xl font-bold tracking-[0.16em] text-white">
-                      {operationLabel}
-                    </span>
-                    <span className="rounded-full bg-flyer-surface/90 px-7 py-3.5 text-2xl font-semibold text-flyer-ink">
-                      {typeLabel}
-                    </span>
-                  </div>
-
-                  {/* Bottom editorial card */}
-                  <div
-                    className={`absolute inset-x-12 rounded-[36px] bg-flyer-paper/97 p-12 ${
-                      isStory ? "bottom-20" : "bottom-12"
+          <section className={CARD}>
+            <h2 className={HEADING}>Color</h2>
+            <div className="mt-3 grid grid-cols-3 gap-2.5">
+              {FLYER_PALETTES.map(({ id, label, colors }) => {
+                const locked = !canUsePalette(agent.plan, id);
+                const selected = paletteId === id;
+                return (
+                  <button
+                    key={id}
+                    type="button"
+                    aria-pressed={selected}
+                    aria-label={locked ? `${label}, disponible en Pro` : label}
+                    onClick={() => onPalette(id)}
+                    className={`cursor-pointer rounded-xl border p-1.5 text-left transition-[border-color,transform] duration-150 active:scale-[0.97] ${FOCUS_RING} ${
+                      selected ? "border-emerald ring-1 ring-emerald" : "border-sand hover:border-emerald/40"
                     }`}
                   >
-                    <p className="inline-flex items-center gap-3 text-3xl font-semibold text-flyer-emerald">
-                      <MapPin className="h-8 w-8 shrink-0" aria-hidden="true" />
-                      <span>{property.district}</span>
-                    </p>
-                    <p className="mt-3 text-7xl font-extrabold tracking-tight text-flyer-ink tabular-nums">{priceDisplay}</p>
-                    <h3 className="mt-4 line-clamp-2 font-serif text-4xl leading-snug font-semibold text-flyer-ink">
-                      {property.title}
-                    </h3>
-
-                    {/* Specs bar */}
-                    <div className="mt-7 flex flex-wrap items-center gap-8 border-y border-flyer-sand py-6 text-3xl font-semibold text-flyer-stone tabular-nums">
-                      {property.area_m2 !== null && (
-                        <span className="inline-flex items-center gap-3">
-                          <Maximize2 className="h-7 w-7 text-flyer-emerald" aria-hidden="true" />
-                          {formatArea(property.area_m2)}
-                        </span>
-                      )}
-                      {property.bedrooms !== null && (
-                        <span className="inline-flex items-center gap-3">
-                          <BedDouble className="h-7 w-7 text-flyer-emerald" aria-hidden="true" />
-                          {property.bedrooms} dorm.
-                        </span>
-                      )}
-                      {property.bathrooms !== null && (
-                        <span className="inline-flex items-center gap-3">
-                          <Bath className="h-7 w-7 text-flyer-emerald" aria-hidden="true" />
-                          {property.bathrooms} baños
-                        </span>
-                      )}
-                    </div>
-
-                    {/* Agent footer */}
-                    <div className="mt-7 flex items-center justify-between gap-6">
-                      <div>
-                        <p className="text-3xl font-bold text-flyer-ink">{agent.full_name}</p>
-                        {agent.agency_name && <p className="mt-1 text-2xl text-flyer-stone">{agent.agency_name}</p>}
-                      </div>
-                      <div className="inline-flex items-center gap-3 rounded-2xl bg-flyer-emerald px-7 py-4 text-2xl font-bold text-white tabular-nums">
-                        <Phone className="h-7 w-7 shrink-0" aria-hidden="true" />
-                        <span>{phoneDisplay}</span>
-                      </div>
-                    </div>
-                  </div>
-                </div>
-              )}
-
-              {/* TEMPLATE B: MOSAICO 3 FOTOS */}
-              {template === "mosaico" && (
-                <div className="flex h-full w-full flex-col bg-flyer-paper p-12">
-                  {/* Top header strip */}
-                  <div className="flex items-center justify-between pb-8">
-                    <div className="flex items-center gap-4">
-                      <span className="rounded-full bg-flyer-emerald px-7 py-2.5 text-2xl font-bold tracking-[0.14em] text-white">
-                        {operationLabel}
-                      </span>
-                      <span className="inline-flex items-center gap-2 text-3xl font-semibold text-flyer-emerald">
-                        <MapPin className="h-7 w-7" aria-hidden="true" />
-                        {property.district}
-                      </span>
-                    </div>
-                    <span className="text-2xl font-semibold text-flyer-stone">{typeLabel}</span>
-                  </div>
-
-                  {/* 3-photo mosaic */}
-                  <div className="grid flex-1 grid-cols-12 gap-5">
-                    <div className="relative col-span-12 overflow-hidden rounded-[28px] bg-flyer-emerald-soft">
-                      <FlyerPhoto src={orderedPhotos[0]} alt={property.title} />
-                    </div>
-                    <div className="relative col-span-6 overflow-hidden rounded-[28px] bg-flyer-emerald-soft">
-                      <FlyerPhoto src={orderedPhotos[1] ?? orderedPhotos[0]} alt={property.title} />
-                    </div>
-                    <div className="relative col-span-6 overflow-hidden rounded-[28px] bg-flyer-emerald-soft">
-                      <FlyerPhoto src={orderedPhotos[2] ?? orderedPhotos[0]} alt={property.title} />
-                    </div>
-                  </div>
-
-                  {/* Specs + Price + Contact */}
-                  <div className="mt-8 rounded-[32px] border-2 border-flyer-sand bg-flyer-surface p-10">
-                    <div className="flex items-baseline justify-between gap-6">
-                      <p className="text-6xl font-extrabold tracking-tight text-flyer-ink tabular-nums">{priceDisplay}</p>
-                      <div className="flex items-center gap-6 text-2xl font-bold text-flyer-emerald tabular-nums">
-                        {property.area_m2 !== null && (
-                          <span className="inline-flex items-center gap-2">
-                            <Maximize2 className="h-6 w-6" aria-hidden="true" />
-                            {formatArea(property.area_m2)}
-                          </span>
-                        )}
-                        {property.bedrooms !== null && (
-                          <span className="inline-flex items-center gap-2">
-                            <BedDouble className="h-6 w-6" aria-hidden="true" />
-                            {property.bedrooms}D
-                          </span>
-                        )}
-                        {property.bathrooms !== null && (
-                          <span className="inline-flex items-center gap-2">
-                            <Bath className="h-6 w-6" aria-hidden="true" />
-                            {property.bathrooms}B
-                          </span>
-                        )}
-                      </div>
-                    </div>
-
-                    <p className="mt-3 line-clamp-1 font-serif text-3xl font-semibold text-flyer-ink">{property.title}</p>
-
-                    <div className="mt-6 flex items-center justify-between border-t border-flyer-sand pt-6 text-2xl">
-                      <p className="font-bold text-flyer-ink">
-                        {agent.full_name}
-                        {agent.agency_name && <span className="font-normal text-flyer-stone"> · {agent.agency_name}</span>}
-                      </p>
-                      <p className="inline-flex items-center gap-2.5 font-bold text-flyer-emerald tabular-nums">
-                        <MessageCircle className="h-7 w-7" aria-hidden="true" />
-                        {phoneDisplay}
-                      </p>
-                    </div>
-                  </div>
-                </div>
-              )}
-
-              {/* TEMPLATE C: FICHA RESUMEN */}
-              {template === "resumen" && (
-                <div className="flex h-full w-full flex-col justify-between bg-flyer-paper p-14">
-                  {/* Top editorial banner */}
-                  <div>
-                    <div className="flex items-center justify-between border-b-2 border-flyer-sand pb-7">
-                      <span className="rounded-full bg-flyer-emerald px-8 py-3 text-2xl font-bold tracking-[0.16em] text-white">
-                        {operationLabel} · {typeLabel.toUpperCase()}
-                      </span>
-                      <span className="inline-flex items-center gap-2 text-3xl font-bold text-flyer-emerald">
-                        <MapPin className="h-8 w-8" aria-hidden="true" />
-                        {property.district}
-                      </span>
-                    </div>
-
-                    {/* Accent cover thumbnail */}
-                    <div
-                      className={`relative mt-8 w-full overflow-hidden rounded-[32px] bg-flyer-emerald-soft ${
-                        isStory ? "h-[540px]" : "h-[360px]"
-                      }`}
+                    <span
+                      className="flex h-11 items-center justify-between rounded-lg border border-sand px-2.5"
+                      style={{ backgroundColor: colors.paper, color: colors.ink }}
                     >
-                      <FlyerPhoto src={orderedPhotos[0]} alt={property.title} />
-                    </div>
-
-                    <h3 className="mt-8 font-serif text-5xl leading-tight font-semibold text-flyer-ink">
-                      {property.title}
-                    </h3>
-
-                    <p className="mt-4 text-7xl font-extrabold tracking-tight text-flyer-emerald tabular-nums">
-                      {priceDisplay}
-                    </p>
-
-                    {/* Specs grid */}
-                    <div className="mt-8 grid grid-cols-3 gap-5">
-                      <div className="rounded-2xl border-2 border-flyer-sand bg-flyer-surface p-6">
-                        <p className="text-xl font-semibold text-flyer-stone uppercase">Área</p>
-                        <p className="mt-2 text-4xl font-bold text-flyer-ink tabular-nums">
-                          {property.area_m2 !== null ? formatArea(property.area_m2) : "—"}
-                        </p>
-                      </div>
-                      <div className="rounded-2xl border-2 border-flyer-sand bg-flyer-surface p-6">
-                        <p className="text-xl font-semibold text-flyer-stone uppercase">Dormitorios</p>
-                        <p className="mt-2 text-4xl font-bold text-flyer-ink tabular-nums">
-                          {property.bedrooms !== null ? property.bedrooms : "—"}
-                        </p>
-                      </div>
-                      <div className="rounded-2xl border-2 border-flyer-sand bg-flyer-surface p-6">
-                        <p className="text-xl font-semibold text-flyer-stone uppercase">Baños</p>
-                        <p className="mt-2 text-4xl font-bold text-flyer-ink tabular-nums">
-                          {property.bathrooms !== null ? property.bathrooms : "—"}
-                        </p>
-                      </div>
-                    </div>
-
-                    {isStory && highlights.length > 0 && (
-                      <ul className="mt-8 space-y-3 text-2xl leading-relaxed text-flyer-ink/90">
-                        {highlights.map((line) => (
-                          <li key={line} className="line-clamp-2">
-                            • {line}
-                          </li>
-                        ))}
-                      </ul>
-                    )}
-                  </div>
-
-                  {/* Bold WhatsApp CTA footer */}
-                  <div className="mt-8 flex items-center justify-between rounded-[32px] bg-flyer-emerald px-10 py-8 text-white">
-                    <div>
-                      <p className="text-xl font-semibold tracking-widest text-white/75 uppercase">
-                        Agenda tu visita hoy
-                      </p>
-                      <p className="mt-1 text-4xl font-bold">{agent.full_name}</p>
-                      {agent.agency_name && <p className="mt-1 text-2xl text-white/80">{agent.agency_name}</p>}
-                    </div>
-                    <div className="flex items-center gap-3 rounded-2xl bg-flyer-surface px-7 py-4 text-3xl font-extrabold text-flyer-emerald tabular-nums">
-                      <MessageCircle className="h-8 w-8 shrink-0" aria-hidden="true" />
-                      <span>{phoneDisplay}</span>
-                    </div>
-                  </div>
-                </div>
-              )}
+                      <span className="h-5 w-5 rounded-full" style={{ backgroundColor: colors.emerald }} />
+                      {selected ? (
+                        <AnimatedCheck />
+                      ) : (
+                        locked && <Lock className="h-3.5 w-3.5" aria-hidden="true" />
+                      )}
+                    </span>
+                    <span className="block truncate px-1 pt-1.5 pb-0.5 text-xs font-medium text-ink">{label}</span>
+                  </button>
+                );
+              })}
             </div>
+
+            <button
+              type="button"
+              aria-pressed={paletteId === "custom"}
+              onClick={() => onPalette("custom")}
+              className={`mt-2.5 flex min-h-12 w-full cursor-pointer items-center gap-3 rounded-xl border px-3.5 text-left text-sm font-medium text-ink transition-colors ${FOCUS_RING} ${
+                paletteId === "custom" ? "border-emerald ring-1 ring-emerald" : "border-sand hover:border-emerald/40"
+              }`}
+            >
+              <Palette className="h-4 w-4 shrink-0 text-emerald" aria-hidden="true" />
+              <span className="flex-1">Color de tu marca</span>
+              {!isPro && <ProBadge />}
+              {paletteId === "custom" && <AnimatedCheck />}
+            </button>
+
+            <AnimatePresence initial={false}>
+              {paletteId === "custom" && (
+                <motion.div
+                  key="custom-color"
+                  initial={{ opacity: 0, y: -6 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={{ opacity: 0, transition: { duration: 0.12 } }}
+                  transition={{ duration: 0.22, ease: LINEAR_EASE }}
+                  className="mt-3"
+                >
+                  <div className="flex items-center gap-2.5">
+                    <input
+                      type="color"
+                      aria-label="Elegir color"
+                      value={customHex}
+                      onChange={(event) => onHex(event.target.value)}
+                      className={`h-12 w-14 shrink-0 cursor-pointer rounded-xl border border-sand bg-paper p-1 ${FOCUS_RING}`}
+                    />
+                    <input
+                      type="text"
+                      aria-label="Código hexadecimal"
+                      aria-invalid={!hexIsValid}
+                      aria-describedby="flyer-hex-help"
+                      value={hexDraft}
+                      onChange={(event) => onHex(event.target.value)}
+                      maxLength={7}
+                      spellCheck={false}
+                      autoCapitalize="off"
+                      autoComplete="off"
+                      className={`h-12 min-w-0 flex-1 rounded-xl border bg-paper px-3.5 text-base text-ink tabular-nums ${FOCUS_RING} ${
+                        hexIsValid ? "border-sand" : "border-clay"
+                      }`}
+                    />
+                  </div>
+                  <p id="flyer-hex-help" className={`mt-2 text-xs ${hexIsValid ? "text-stone" : "text-clay"}`}>
+                    {hexIsValid
+                      ? "Ajustamos el fondo, y el tono si hace falta, para que el texto se lea bien."
+                      : "Escribe un color como #1F4E8C."}
+                  </p>
+                </motion.div>
+              )}
+              {upsell === "color" && <ProInvite key="invite" reason="color" onClose={() => setUpsell(null)} />}
+            </AnimatePresence>
+          </section>
+
+          <section className={CARD}>
+            <h2 className={HEADING}>Plantilla</h2>
+            <div className="mt-3 flex flex-col gap-2.5">
+              {TEMPLATES.map((item) => (
+                <button
+                  key={item.key}
+                  type="button"
+                  aria-pressed={template === item.key}
+                  onClick={() => onTemplate(item.key)}
+                  className={`flex min-h-14 cursor-pointer items-center justify-between gap-3 rounded-xl border px-4 py-3 text-left transition-colors ${FOCUS_RING} ${
+                    template === item.key
+                      ? "border-emerald bg-emerald-soft/80"
+                      : "border-sand bg-paper hover:border-emerald/40"
+                  }`}
+                >
+                  <span>
+                    <span className="block text-sm font-semibold text-ink">{item.label}</span>
+                    <span className="block text-xs text-stone">{item.desc}</span>
+                  </span>
+                  <span
+                    className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-full border ${
+                      template === item.key ? "border-accent bg-accent text-on-accent" : "border-sand bg-surface"
+                    }`}
+                  >
+                    {template === item.key && <AnimatedCheck className="h-3.5 w-3.5" />}
+                  </span>
+                </button>
+              ))}
+            </div>
+          </section>
+
+          {property.photos.length > 1 && (
+            <section className={CARD}>
+              <h2 className={HEADING}>Foto principal</h2>
+              <div className="mt-3 flex flex-wrap gap-2.5">
+                {property.photos.map((src, index) => (
+                  <button
+                    key={`${src}-${index}`}
+                    type="button"
+                    aria-pressed={coverIndex === index}
+                    onClick={() => setCoverIndex(index)}
+                    aria-label={`Elegir foto ${index + 1} como portada`}
+                    className={`relative h-16 w-16 cursor-pointer overflow-hidden rounded-xl border-2 transition-all ${FOCUS_RING} ${
+                      coverIndex === index
+                        ? "border-emerald ring-2 ring-emerald/20"
+                        : "border-transparent opacity-75 hover:opacity-100"
+                    }`}
+                  >
+                    <Image src={src} alt="" fill sizes="64px" className="object-cover" />
+                  </button>
+                ))}
+              </div>
+            </section>
+          )}
+
+          <div className="flex flex-col gap-2.5">
+            <button
+              type="button"
+              onClick={onDownloadPng}
+              className={`inline-flex min-h-12 w-full cursor-pointer items-center justify-center gap-2 rounded-xl bg-accent px-5 py-3 text-base font-semibold text-on-accent transition-[background-color,transform] duration-150 hover:bg-accent-hover active:scale-[0.98] disabled:opacity-60 ${FOCUS_RING}`}
+            >
+              {exporting ? (
+                <>
+                  <Loader2 className="h-5 w-5 animate-spin" aria-hidden="true" />
+                  Generando PNG ({dims.sub})...
+                </>
+              ) : exported ? (
+                <>
+                  <Check className="h-5 w-5" aria-hidden="true" />
+                  ¡Flyer descargado!
+                </>
+              ) : (
+                <>
+                  <Download className="h-5 w-5" aria-hidden="true" />
+                  Descargar PNG en alta resolución
+                </>
+              )}
+            </button>
+            <p className="text-center text-xs text-stone">
+              Exportado 100% en tu navegador a {dims.sub} px · Listo para Instagram, WhatsApp y TikTok.
+            </p>
+            {exportError && (
+              <p
+                role="alert"
+                className="rounded-xl border border-clay/30 bg-clay/5 px-3.5 py-2.5 text-center text-sm text-clay"
+              >
+                {exportError}
+              </p>
+            )}
           </div>
-        </div>
+        </fieldset>
       </div>
-    </div>
+    </MotionConfig>
   );
 }
