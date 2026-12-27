@@ -2,7 +2,6 @@
 
 import { AnimatePresence, MotionConfig, motion } from "framer-motion";
 import {
-  ArrowLeft,
   ArrowRight,
   Check,
   ExternalLink,
@@ -12,18 +11,18 @@ import {
   RefreshCw,
   Sparkles,
   Upload,
-  X,
 } from "lucide-react";
-import Image from "next/image";
 import Link from "next/link";
-import { useCallback, useEffect, useRef, useState, type ChangeEvent, type FormEvent } from "react";
+import { useCallback, useState, type ChangeEvent, type FormEvent } from "react";
 import { Button, Field, Input, Select, Textarea } from "@/components/form";
+import { HashtagsBlock } from "@/components/hashtags-block";
 import { AnimatedCheck } from "@/components/motion";
+import { PhotoGrid, PhotoUploadNotice } from "@/components/photo-picker";
 import { AiCopySkeleton } from "@/components/skeleton";
 import { ActionToast } from "@/components/toast";
 import { CopyButton, OPERATION_LABELS, PlanLimitModal, PROPERTY_TYPE_LABELS, useOrigin } from "@/components/ui";
 import { ApiRequestError, apiFetch, errorMessage } from "@/lib/client/api";
-import { uploadPhotos } from "@/lib/client/upload-photos";
+import { usePhotoUploader } from "@/lib/client/photo-uploader";
 import { PRO_UPGRADE_WHATSAPP_URL } from "@/lib/plans";
 import {
   CURRENCIES,
@@ -33,12 +32,6 @@ import {
   type AiCopy,
   type Property,
 } from "@/lib/schemas";
-
-type LocalPhoto = {
-  id: string;
-  file: File;
-  previewUrl: string;
-};
 
 type CopyTab = "whatsapp" | "portal" | "tiktok_script";
 
@@ -58,11 +51,10 @@ export function NewPropertyForm() {
   // Step 1 state
   const [operation, setOperation] = useState<Property["operation"]>("venta");
   const [currency, setCurrency] = useState<Property["currency"]>("USD");
-  const [photos, setPhotos] = useState<LocalPhoto[]>([]);
+  const { uploader, photos, uploading, failed, storageMissing, urls, label: uploadLabel } = usePhotoUploader();
   const [pending, setPending] = useState(false);
   const [statusMessage, setStatusMessage] = useState("");
   const [errorText, setErrorText] = useState("");
-  const [storageWarning, setStorageWarning] = useState(false);
   const [planLimitOpen, setPlanLimitOpen] = useState(false);
 
   // Step 2 state
@@ -82,66 +74,15 @@ export function NewPropertyForm() {
     window.setTimeout(() => setToastVisible(false), 2600);
   }, []);
 
-  const photosRef = useRef<LocalPhoto[]>([]);
-  useEffect(() => {
-    photosRef.current = photos;
-  }, [photos]);
-
-  useEffect(() => {
-    return () => {
-      for (const item of photosRef.current) {
-        URL.revokeObjectURL(item.previewUrl);
-      }
-    };
-  }, []);
-
   function onSelectFiles(event: ChangeEvent<HTMLInputElement>) {
     const selected = Array.from(event.target.files ?? []).filter((f) => f.size > 0);
     event.target.value = "";
     if (selected.length === 0) return;
 
-    setStorageWarning(false);
-    setErrorText("");
-
-    const remaining = MAX_PHOTOS - photos.length;
-    if (remaining <= 0) {
-      setErrorText(`Ya alcanzaste el máximo de ${MAX_PHOTOS} fotos.`);
-      return;
-    }
-
-    const accepted = selected.slice(0, remaining);
-    if (selected.length > remaining) {
-      setErrorText(`Solo se agregaron ${remaining} fotos (máximo ${MAX_PHOTOS}).`);
-    }
-
-    const added: LocalPhoto[] = accepted.map((file) => ({
-      id: `${file.name}-${file.size}-${crypto.randomUUID()}`,
-      file,
-      previewUrl: URL.createObjectURL(file),
-    }));
-    setPhotos((prev) => [...prev, ...added]);
-  }
-
-  function removePhoto(id: string) {
-    setPhotos((prev) => {
-      const target = prev.find((p) => p.id === id);
-      if (target) URL.revokeObjectURL(target.previewUrl);
-      return prev.filter((p) => p.id !== id);
-    });
-  }
-
-  function movePhoto(index: number, direction: -1 | 1) {
-    const nextIndex = index + direction;
-    if (nextIndex < 0 || nextIndex >= photos.length) return;
-    setPhotos((prev) => {
-      const copy = [...prev];
-      const current = copy[index];
-      const target = copy[nextIndex];
-      if (!current || !target) return prev;
-      copy[index] = target;
-      copy[nextIndex] = current;
-      return copy;
-    });
+    const added = uploader.add(selected);
+    setErrorText(
+      added < selected.length ? `Solo se agregaron ${added} fotos (máximo ${MAX_PHOTOS} por propiedad).` : "",
+    );
   }
 
   const generateAndSaveCopy = useCallback(
@@ -163,6 +104,7 @@ export function NewPropertyForm() {
             bedrooms: property.bedrooms,
             bathrooms: property.bathrooms,
             description_raw: property.description_raw,
+            photos: property.photos,
           },
         });
         setAiCopy(copy);
@@ -181,7 +123,7 @@ export function NewPropertyForm() {
     [showToast],
   );
 
-  async function submitProperty(form: FormData, skipPhotos = false) {
+  async function submitProperty(form: FormData) {
     const optionalNumber = (name: string) => {
       const raw = String(form.get(name) ?? "").trim();
       return raw ? Number(raw) : null;
@@ -189,25 +131,8 @@ export function NewPropertyForm() {
 
     setPending(true);
     setErrorText("");
-    setStorageWarning(false);
 
     try {
-      let uploadedUrls: string[] = [];
-      if (!skipPhotos && photos.length > 0) {
-        setStatusMessage(`Comprimiendo y subiendo ${photos.length} foto(s)...`);
-        try {
-          uploadedUrls = await uploadPhotos(photos.map((p) => p.file));
-        } catch (uploadError) {
-          if (uploadError instanceof ApiRequestError && uploadError.code === "STORAGE_NOT_CONFIGURED") {
-            setStorageWarning(true);
-            setPending(false);
-            setStatusMessage("");
-            return;
-          }
-          throw uploadError;
-        }
-      }
-
       setStatusMessage("Publicando tu ficha web...");
       const { property } = await apiFetch<{ property: Property }>("/api/properties", {
         method: "POST",
@@ -222,7 +147,7 @@ export function NewPropertyForm() {
           bedrooms: optionalNumber("bedrooms"),
           bathrooms: optionalNumber("bathrooms"),
           description_raw: String(form.get("description_raw") ?? "").trim() || null,
-          photos: uploadedUrls,
+          photos: urls,
         },
       });
 
@@ -245,8 +170,8 @@ export function NewPropertyForm() {
 
   async function onSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    const form = new FormData(event.currentTarget);
-    await submitProperty(form, false);
+    if (uploading > 0) return;
+    await submitProperty(new FormData(event.currentTarget));
   }
 
   const publicUrl = createdProperty
@@ -329,7 +254,7 @@ export function NewPropertyForm() {
               <label className="flex min-h-28 cursor-pointer flex-col items-center justify-center gap-2 rounded-2xl border-2 border-dashed border-sand bg-paper px-4 py-5 text-center transition-[border-color,background-color] duration-150 hover:border-emerald/50 hover:bg-emerald-soft/40">
                 <Upload className="h-6 w-6 text-emerald" aria-hidden="true" />
                 <span className="text-sm font-semibold text-ink">Toca para seleccionar fotos de tu galería</span>
-                <span className="text-xs text-stone">Se comprimen automáticamente a WebP en tu celular</span>
+                <span className="text-xs text-stone">Suben solas mientras completas los datos</span>
                 <input
                   type="file"
                   accept="image/*"
@@ -340,78 +265,8 @@ export function NewPropertyForm() {
                 />
               </label>
 
-              {photos.length > 0 && (
-                <div className="grid grid-cols-3 gap-2.5 sm:grid-cols-4">
-                  {photos.map((item, index) => (
-                    <div
-                      key={item.id}
-                      className="group relative aspect-square overflow-hidden rounded-xl border border-sand bg-paper"
-                    >
-                      <Image
-                        src={item.previewUrl}
-                        alt={`Foto ${index + 1}`}
-                        fill
-                        unoptimized
-                        sizes="160px"
-                        className="object-cover"
-                      />
-                      {index === 0 && (
-                        <span className="absolute top-1.5 left-1.5 rounded-full bg-accent px-2 py-0.5 text-[10px] font-semibold text-on-accent">
-                          Portada
-                        </span>
-                      )}
-                      <button
-                        type="button"
-                        onClick={() => removePhoto(item.id)}
-                        aria-label={`Quitar foto ${index + 1}`}
-                        className={`absolute top-1.5 right-1.5 inline-flex h-7 w-7 cursor-pointer items-center justify-center rounded-full bg-scrim/75 text-on-accent transition-[background-color,transform] duration-150 hover:bg-danger active:scale-[0.94] ${FOCUS_RING}`}
-                      >
-                        <X className="h-3.5 w-3.5" />
-                      </button>
-                      <div className="absolute inset-x-1 bottom-1 flex justify-between gap-1">
-                        <button
-                          type="button"
-                          disabled={index === 0}
-                          onClick={() => movePhoto(index, -1)}
-                          aria-label="Mover a la izquierda"
-                          className={`inline-flex h-7 w-7 cursor-pointer items-center justify-center rounded-full bg-surface/90 text-ink transition-transform duration-150 active:scale-[0.94] disabled:opacity-30 ${FOCUS_RING}`}
-                        >
-                          <ArrowLeft className="h-3.5 w-3.5" />
-                        </button>
-                        <button
-                          type="button"
-                          disabled={index === photos.length - 1}
-                          onClick={() => movePhoto(index, 1)}
-                          aria-label="Mover a la derecha"
-                          className={`inline-flex h-7 w-7 cursor-pointer items-center justify-center rounded-full bg-surface/90 text-ink transition-transform duration-150 active:scale-[0.94] disabled:opacity-30 ${FOCUS_RING}`}
-                        >
-                          <ArrowRight className="h-3.5 w-3.5" />
-                        </button>
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              )}
-
-              {storageWarning && (
-                <div className="rounded-2xl border border-emerald/30 bg-emerald-soft/70 p-4 text-sm text-ink">
-                  <p className="font-semibold">Almacenamiento de fotos no configurado en este entorno demo.</p>
-                  <p className="mt-1 text-stone">
-                    Puedes publicar la propiedad sin fotos ahora mismo para probar el Paso 2 (textos IA y ficha web).
-                  </p>
-                  <Button
-                    type="button"
-                    variant="primary"
-                    className="mt-3"
-                    onClick={() => {
-                      const formEl = document.getElementById("new-property-form") as HTMLFormElement | null;
-                      if (formEl) void submitProperty(new FormData(formEl), true);
-                    }}
-                  >
-                    Continuar sin fotos
-                  </Button>
-                </div>
-              )}
+              <PhotoGrid photos={photos} uploader={uploader} />
+              <PhotoUploadNotice failed={failed} storageMissing={storageMissing} />
             </div>
 
             {/* Operation & Property Type */}
@@ -533,8 +388,13 @@ export function NewPropertyForm() {
               <p role="status" className="text-sm font-medium text-emerald">
                 {statusMessage}
               </p>
-              <Button type="submit" disabled={pending} className="group w-full sm:w-auto">
-                {pending ? (
+              <Button type="submit" disabled={pending || uploading > 0} className="group w-full sm:w-auto">
+                {uploading > 0 ? (
+                  <>
+                    <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+                    <span className="tabular-nums">{uploadLabel}</span>
+                  </>
+                ) : pending ? (
                   <>
                     <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
                     <span>Publicando...</span>
@@ -608,7 +468,7 @@ export function NewPropertyForm() {
                 <div className="flex flex-wrap items-center justify-between gap-3">
                   <div className="flex items-center gap-2">
                     <Sparkles className="h-5 w-5 text-emerald" aria-hidden="true" />
-                    <h2 className="font-serif text-xl font-semibold text-ink">Tus 3 textos listos para publicar</h2>
+                    <h2 className="font-serif text-xl font-semibold text-ink">Tus textos listos para publicar</h2>
                   </div>
                   <button
                     type="button"
@@ -694,6 +554,7 @@ export function NewPropertyForm() {
                         Ir a mi panel
                       </Link>
                     </div>
+                    <HashtagsBlock hashtags={aiCopy.hashtags} />
                   </div>
                 ) : null}
               </div>

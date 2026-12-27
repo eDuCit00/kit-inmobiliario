@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { PGlite } from "@electric-sql/pglite";
 import { beforeEach, describe, expect, it } from "vitest";
-import { AI_DAILY_LIMITS } from "@/lib/schemas";
+import { AI_DAILY_LIMITS, AI_FLYER_MONTHLY_LIMIT } from "@/lib/schemas";
 import { DEMO_AGENT, DEMO_PROPERTIES } from "@/lib/server/demo/data";
 
 const sql = (path: string) => readFileSync(new URL(`../supabase/${path}`, import.meta.url), "utf8");
@@ -56,6 +56,7 @@ beforeEach(async () => {
   await db.exec(SUPABASE_STUB);
   await db.exec(sql("migrations/001_init.sql"));
   await db.exec(sql("migrations/002_ai_rate_limit.sql"));
+  await db.exec(sql("migrations/003_ai_flyers.sql"));
   await signUp(ANA, "Ana Ñúñez Pérez");
   await signUp(LUIS, "Luis Rojas");
 });
@@ -230,6 +231,56 @@ describe("tope diario de IA", () => {
   it("borrar al usuario borra su registro de uso", async () => {
     await reserve(ANA);
     await db.query("delete from auth.users where id = $1", [ANA]);
+    expect(await used(ANA)).toBe(0);
+  });
+});
+
+describe("tope mensual de flyers con IA", () => {
+  const reserve = (who: string) =>
+    as<{ id: string }>(who, "select public.reserve_ai_flyer_usage() as id").then((rows) => rows[0]!.id);
+  const release = (who: string, id: string) => as(who, "select public.release_ai_flyer_usage($1)", [id]);
+  const used = (who: string) =>
+    as<{ n: number }>(who, "select public.get_ai_flyer_usage() as n").then((rows) => rows[0]!.n);
+  const makePro = (id: string) => db.query("update agents set plan = 'pro' where id = $1", [id]);
+
+  it("solo Pro puede reservar", async () => {
+    await expect(reserve(ANA)).rejects.toThrow("PRO_REQUIRED");
+    await makePro(ANA);
+    await reserve(ANA);
+    await expect(reserve(LUIS)).rejects.toThrow("PRO_REQUIRED");
+  });
+
+  it("corta en el límite, cuenta por agente y se renueva con el mes de Lima", async () => {
+    await makePro(ANA);
+    await makePro(LUIS);
+    for (let i = 0; i < AI_FLYER_MONTHLY_LIMIT; i++) await reserve(ANA);
+    await expect(reserve(ANA)).rejects.toThrow("AI_FLYER_LIMIT_REACHED");
+    expect([await used(ANA), await used(LUIS)]).toEqual([AI_FLYER_MONTHLY_LIMIT, 0]);
+
+    const startOfMonth = "date_trunc('month', now() at time zone 'America/Lima') at time zone 'America/Lima'";
+    await db.query(`update ai_flyer_usage set created_at = ${startOfMonth}`);
+    await expect(reserve(ANA)).rejects.toThrow("AI_FLYER_LIMIT_REACHED");
+    await db.query(`update ai_flyer_usage set created_at = ${startOfMonth} - interval '1 second'`);
+    expect(await used(ANA)).toBe(0);
+    await reserve(ANA);
+  });
+
+  it("liberar devuelve el cupo solo a su dueño y nadie toca la tabla directamente", async () => {
+    await makePro(ANA);
+    const id = await reserve(ANA);
+    await release(LUIS, id);
+    expect(await used(ANA)).toBe(1);
+    for (const query of [
+      "select * from ai_flyer_usage",
+      "delete from ai_flyer_usage",
+      `insert into ai_flyer_usage (agent_id) values ('${ANA}')`,
+    ]) {
+      await expect(as(ANA, query), query).rejects.toThrow(/permission denied/);
+    }
+    await expect(used("anon")).rejects.toThrow(/permission denied/);
+    await expect(reserve("anon")).rejects.toThrow(/permission denied/);
+    await expect(release("anon", id)).rejects.toThrow(/permission denied/);
+    await release(ANA, id);
     expect(await used(ANA)).toBe(0);
   });
 });

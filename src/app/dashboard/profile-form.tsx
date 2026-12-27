@@ -7,7 +7,7 @@ import { Button, Field, Input } from "@/components/form";
 import { ActionToast } from "@/components/toast";
 import { AgentAvatar } from "@/components/ui";
 import { ApiRequestError, apiFetch, errorMessage } from "@/lib/client/api";
-import { uploadPhotos } from "@/lib/client/upload-photos";
+import { uploadPhoto } from "@/lib/client/upload-photos";
 import type { Agent } from "@/lib/schemas";
 
 export function ProfileForm({ agent }: { agent: Agent }) {
@@ -35,8 +35,7 @@ export function ProfileForm({ agent }: { agent: Agent }) {
     setMessage("");
     setIsError(false);
     try {
-      const [uploadedUrl] = await uploadPhotos([file]);
-      if (!uploadedUrl) throw new Error("No pudimos subir la foto.");
+      const uploadedUrl = await uploadPhoto(file);
       await apiFetch("/api/agent", {
         method: "PATCH",
         body: { avatar_url: uploadedUrl },

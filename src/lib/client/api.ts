@@ -14,9 +14,10 @@ export class ApiRequestError extends Error {
 }
 
 /** fetch a nuestra API: envía y recibe JSON y lanza ApiRequestError si la respuesta no es 2xx. */
-export async function apiFetch<T>(path: string, options: { method?: string; body?: unknown } = {}): Promise<T> {
+export async function apiFetch<T>(path: string, options: { method?: string; body?: unknown; signal?: AbortSignal } = {}): Promise<T> {
   const response = await fetch(path, {
     method: options.method ?? "GET",
+    signal: options.signal,
     ...(options.body !== undefined && {
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(options.body),
@@ -24,16 +25,18 @@ export async function apiFetch<T>(path: string, options: { method?: string; body
   });
   if (response.status === 204) return undefined as T;
 
-  const body: unknown = await response.json().catch(() => null);
-  if (!response.ok) {
-    const error = (body as ApiErrorBody | null)?.error;
-    throw new ApiRequestError(
-      error?.code ?? "INTERNAL_ERROR",
-      error?.message ?? "Algo salió mal. Inténtalo de nuevo.",
-      error?.details,
-    );
-  }
-  return body as T;
+  if (!response.ok) throw await toRequestError(response);
+  return (await response.json().catch(() => null)) as T;
+}
+
+/** Convierte una respuesta de error de nuestra API en ApiRequestError. */
+export async function toRequestError(response: Response): Promise<ApiRequestError> {
+  const error = ((await response.json().catch(() => null)) as ApiErrorBody | null)?.error;
+  return new ApiRequestError(
+    error?.code ?? "INTERNAL_ERROR",
+    error?.message ?? "Algo salió mal. Inténtalo de nuevo.",
+    error?.details,
+  );
 }
 
 export function errorMessage(error: unknown): string {

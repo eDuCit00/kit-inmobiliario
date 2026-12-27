@@ -2,7 +2,7 @@ import "server-only";
 import { unstable_rethrow } from "next/navigation";
 import { NextResponse } from "next/server";
 import { z } from "zod";
-import type { ApiErrorBody, ApiErrorCode } from "../schemas";
+import { AI_FLYER_MONTHLY_LIMIT, type ApiErrorBody, type ApiErrorCode } from "../schemas";
 
 z.config(z.locales.es());
 
@@ -14,9 +14,14 @@ const DEFAULTS: Record<ApiErrorCode, { status: number; message: string }> = {
     status: 403,
     message: "Tu plan gratuito permite 2 propiedades activas. Marca una como vendida o pasa a Pro.",
   },
+  PRO_REQUIRED: { status: 403, message: "Los flyers con IA son exclusivos del Plan Pro." },
   NOT_FOUND: { status: 404, message: "No encontramos lo que buscas." },
   AI_RATE_LIMITED: { status: 429, message: "Hay mucha demanda en este momento. Inténtalo en un minuto." },
   AI_RATE_LIMIT_REACHED: { status: 429, message: "Alcanzaste tu límite diario de generaciones." },
+  AI_FLYER_LIMIT_REACHED: {
+    status: 429,
+    message: `Usaste tus ${AI_FLYER_MONTHLY_LIMIT} generaciones de flyers con IA de este mes. Se renuevan el día 1.`,
+  },
   INTERNAL_ERROR: { status: 500, message: "Algo salió mal. Inténtalo de nuevo." },
   AI_FAILED: { status: 502, message: "No pudimos generar los textos. Inténtalo de nuevo." },
   AI_NOT_CONFIGURED: { status: 503, message: "El generador de textos no está configurado." },

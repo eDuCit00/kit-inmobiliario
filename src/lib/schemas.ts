@@ -18,10 +18,18 @@ export type Plan = (typeof PLANS)[number];
 /** Generaciones de IA permitidas cada 24 horas. Debe coincidir con supabase/migrations/002_ai_rate_limit.sql. */
 export const AI_DAILY_LIMITS: Record<Plan, number> = { free: 5, pro: 50 };
 
+/**
+ * Flyers con IA: solo Pro, por mes calendario (hora de Lima). Cada generación produce 3 opciones.
+ * Debe coincidir con supabase/migrations/003_ai_flyers.sql.
+ */
+export const AI_FLYER_MONTHLY_LIMIT = 15;
+
 export const aiCopySchema = z.strictObject({
   whatsapp: z.string().trim().min(1).max(5000),
   portal: z.string().trim().min(1).max(5000),
   tiktok_script: z.string().trim().min(1).max(5000),
+  // Opcional: los textos guardados antes de esta función no lo tienen.
+  hashtags: z.array(z.string().regex(/^#[\p{L}\p{N}_]{2,60}$/u)).max(12).optional(),
 });
 
 // Sin valores por defecto: si los tuviera, un PATCH parcial borraría fotos y textos.
@@ -101,8 +109,14 @@ export const generateCopySchema = propertyFields
     bedrooms: true,
     bathrooms: true,
     description_raw: true,
+    photos: true,
   })
-  .partial({ title: true, area_m2: true, bedrooms: true, bathrooms: true, description_raw: true });
+  .partial({ title: true, area_m2: true, bedrooms: true, bathrooms: true, description_raw: true, photos: true });
+
+export const generateFlyersSchema = z.strictObject({
+  property_id: z.uuid(),
+  format: z.enum(["story", "post"]),
+});
 
 export type AiCopy = z.infer<typeof aiCopySchema>;
 export type CreatePropertyInput = z.infer<typeof createPropertySchema>;
@@ -110,6 +124,7 @@ export type UpdatePropertyInput = z.infer<typeof updatePropertySchema>;
 export type UpdateAgentInput = z.infer<typeof updateAgentSchema>;
 export type UploadUrlInput = z.infer<typeof uploadUrlSchema>;
 export type GenerateCopyInput = z.infer<typeof generateCopySchema>;
+export type GenerateFlyersInput = z.infer<typeof generateFlyersSchema>;
 export type PropertyStatus = (typeof STATUSES)[number];
 
 export type PublicAgent = {
@@ -142,9 +157,11 @@ export const API_ERROR_CODES = [
   "PHOTO_LIMIT_REACHED",
   "UNAUTHENTICATED",
   "PLAN_LIMIT_REACHED",
+  "PRO_REQUIRED",
   "NOT_FOUND",
   "AI_RATE_LIMITED",
   "AI_RATE_LIMIT_REACHED",
+  "AI_FLYER_LIMIT_REACHED",
   "INTERNAL_ERROR",
   "AI_FAILED",
   "AI_NOT_CONFIGURED",
