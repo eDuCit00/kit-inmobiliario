@@ -1,4 +1,6 @@
 import { DeleteObjectCommand, S3Client } from "@aws-sdk/client-s3";
+import type { Part } from "@google/genai";
+import sharp from "sharp";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { AI_DAILY_LIMITS, type ApiErrorBody, type Property } from "@/lib/schemas";
 import { DEMO_AGENT, DEMO_PROPERTIES } from "@/lib/server/demo/data";
@@ -120,8 +122,21 @@ describe("/api/upload-url", () => {
   });
 });
 
+/** Lo que responde Gemini y lo que la API entrega a partir de eso. */
+const rawCopy = {
+  whatsapp: "a",
+  portal: "b",
+  tiktok: { gancho: "Mira", recorrido: [{ foto: 1, ambiente: "Sala", texto: "amplia" }], cierre: "Escríbeme" },
+  hashtags: { zona: ["#Surco"], intencion: ["CasaEnAlquilerLima"], rubro: ["BienesRaicesPeru"] },
+};
+const finalCopy = {
+  whatsapp: "a",
+  portal: "b",
+  tiktok_script: "GANCHO (0–3 s)\nMira\n\nRECORRIDO\nToma 1 · Sala: amplia\n\nCIERRE\nEscríbeme",
+  hashtags: expect.arrayContaining(["#SantiagoDeSurco", "#CasaEnAlquilerLima", "#BienesRaicesPeru"]),
+};
+
 describe("/api/generate-copy", () => {
-  const copy = { whatsapp: "a", portal: "b", tiktok_script: "c" };
   const body = { ...input, title: undefined };
   const post = () => copyRoute.POST(request("POST", body));
 
@@ -134,13 +149,36 @@ describe("/api/generate-copy", () => {
 
   it("devuelve la respuesta validada de Gemini", async () => {
     vi.stubEnv("GEMINI_API_KEY", "clave");
-    gemini.generateContent.mockResolvedValue({ text: JSON.stringify(copy) });
-    expect(await (await post()).json()).toEqual({ copy });
+    gemini.generateContent.mockResolvedValue({ text: JSON.stringify(rawCopy) });
+    expect(await (await post()).json()).toEqual({ copy: finalCopy });
+  });
+
+  it("envía las fotos reducidas y numeradas, y omite las que no puede usar", async () => {
+    vi.stubEnv("GEMINI_API_KEY", "clave");
+    const big = await sharp({ create: { width: 2000, height: 1000, channels: 3, background: "#888" } }).jpeg().toBuffer();
+    const fetchMock = vi.spyOn(globalThis, "fetch").mockImplementation(async () => new Response(new Uint8Array(big)));
+    const scene = (foto: number) => ({ foto, ambiente: `Ambiente ${foto}`, texto: "bonito" });
+    gemini.generateContent.mockResolvedValue({
+      text: JSON.stringify({ ...rawCopy, tiktok: { ...rawCopy.tiktok, recorrido: [scene(3), scene(2), scene(1)] } }),
+    });
+    const photo = "https://images.unsplash.com/photo-1";
+    const photos = [photo, "http://169.254.169.254/latest/meta-data", photo];
+
+    const response = await copyRoute.POST(request("POST", { ...body, photos }));
+    const { copy: result } = (await response.json()) as { copy: { tiktok_script: string } };
+    // La foto 2 no se descargó: no puede salir en el guion aunque el modelo la invente.
+    expect(result.tiktok_script.match(/Foto \d/g)).toEqual(["Foto 1", "Foto 3"]);
+    expect(fetchMock.mock.calls.map(([url]) => url)).toEqual([photo, photo]);
+
+    const { parts } = gemini.generateContent.mock.calls[0]![0].contents[0] as { parts: Part[] };
+    const images = parts.flatMap((part) => part.inlineData?.data ?? []);
+    expect(images).toHaveLength(2);
+    expect(await sharp(Buffer.from(images[0]!, "base64")).metadata()).toMatchObject({ width: 512, height: 256 });
   });
 
   it("usa un modelo estable que existe en la API v1 del SDK, salvo que GEMINI_MODEL lo cambie", async () => {
     vi.stubEnv("GEMINI_API_KEY", "clave");
-    gemini.generateContent.mockResolvedValue({ text: JSON.stringify(copy) });
+    gemini.generateContent.mockResolvedValue({ text: JSON.stringify(rawCopy) });
     await post();
     expect(gemini.generateContent).toHaveBeenLastCalledWith(expect.objectContaining({ model: "gemini-3.5-flash-lite" }));
 
@@ -151,7 +189,7 @@ describe("/api/generate-copy", () => {
 
   it("traduce los fallos sin filtrar detalles", async () => {
     vi.stubEnv("GEMINI_API_KEY", "clave");
-    for (const text of [undefined, "no json", "{}", JSON.stringify({ ...copy, portal: "" })]) {
+    for (const text of [undefined, "no json", "{}", JSON.stringify({ ...rawCopy, portal: "" })]) {
       gemini.generateContent.mockResolvedValueOnce({ text });
       expect((await post()).status, String(text)).toBe(502);
     }
@@ -197,14 +235,13 @@ describe("/api/generate-copy", () => {
 });
 
 describe("tope diario de IA en /api/generate-copy", () => {
-  const copy = { whatsapp: "a", portal: "b", tiktok_script: "c" };
   const post = (body: unknown = input) => copyRoute.POST(request("POST", body));
   const FREE_MESSAGE =
     "Alcanzaste tu límite diario de 5 generaciones en el plan gratis. Vuelve mañana o mejora a Pro.";
 
   beforeEach(() => {
     vi.stubEnv("GEMINI_API_KEY", "clave");
-    gemini.generateContent.mockResolvedValue({ text: JSON.stringify(copy) });
+    gemini.generateContent.mockResolvedValue({ text: JSON.stringify(rawCopy) });
   });
   afterEach(() => {
     DEMO_AGENT.plan = "free";
@@ -215,7 +252,7 @@ describe("tope diario de IA en /api/generate-copy", () => {
     for (let attempt = 1; attempt <= AI_DAILY_LIMITS.free; attempt++) {
       const response = await post();
       expect(response.status, `intento ${attempt}`).toBe(200);
-      expect(await response.json()).toEqual({ copy });
+      expect(await response.json()).toEqual({ copy: finalCopy });
     }
 
     const blocked = await post();

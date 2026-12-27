@@ -29,9 +29,16 @@ Contrato del proyecto. Si el código y este archivo se contradicen, se corrige u
 - Sin cupo responde `429 AI_RATE_LIMIT_REACHED` **sin llamar a Gemini**.
 - Solo cuentan las generaciones exitosas. El cupo se reserva antes de llamar a Gemini (así las peticiones simultáneas no superan el tope) y se devuelve si la generación falla. Una entrada inválida tampoco consume cupo.
 
-### Flyers por plan
+### Flyers con IA (solo Pro)
 
-Reglas en `src/lib/flyers.ts`. El flyer se genera entero en el navegador, así que estas diferencias son de interfaz: no hay endpoint que las haga cumplir.
+- `POST /api/flyers/ai` (§5.12) crea 3 opciones por generación. En `free` responde `403 PRO_REQUIRED` sin llamar a Gemini; la interfaz muestra una maqueta ilustrativa y el CTA a Pro.
+- Tope: **15** generaciones por mes calendario, en hora de Lima. Constante `AI_FLYER_MONTHLY_LIMIT` en `src/lib/schemas.ts`; lo hace cumplir `reserve_ai_flyer_usage()`, que también comprueba el plan. Sin cupo, `429 AI_FLYER_LIMIT_REACHED`.
+- El cupo se reserva antes de llamar a Gemini. Cuenta si sale **al menos una** opción, aunque el usuario cierre la página; si fallan las tres, se devuelve.
+- Estilos y prompts en `src/lib/ai-flyers.ts`: `editorial`, `proptech` e `impacto`. Prohíben alterar la foto e inventar datos, y dictan las zonas seguras de `FLYER_FORMATS`. Son instrucciones a un modelo, no garantías: la interfaz pide revisar el flyer antes de publicar.
+
+### Flyers del estudio por plan
+
+Reglas en `src/lib/flyers.ts`. El flyer del estudio se genera entero en el navegador, así que estas diferencias son de interfaz: no hay endpoint que las haga cumplir.
 
 | | `free` | `pro` |
 |---|---|---|
@@ -77,7 +84,7 @@ Fuente: `supabase/migrations/001_init.sql`.
 | `bathrooms` | int | null o 0 a 50 |
 | `description_raw` | text | null, máx. 4000. **Es público**: no pedir notas privadas aquí |
 | `photos` | jsonb | array de strings (URLs), máx. 10, default `[]`. La primera es la portada |
-| `ai_copy` | jsonb | null o `{ whatsapp, portal, tiktok_script }` |
+| `ai_copy` | jsonb | null o `{ whatsapp, portal, tiktok_script, hashtags? }` |
 | `status` | text | `'active' \| 'sold'`, default `'active'` |
 | `created_at` | timestamptz | default `now()` |
 
@@ -95,6 +102,16 @@ Una fila por generación de IA exitosa o en curso. Fuente: `supabase/migrations/
 |---|---|---|
 | `reserve_ai_copy_usage()` | `authenticated` | Bloquea al agente, cuenta sus filas de 24 h e inserta una. Devuelve el `id`. Sin cupo lanza `AI_RATE_LIMIT_REACHED` con el plan en `DETAIL` |
 | `release_ai_copy_usage(id)` | `authenticated` | Borra esa reserva si es del agente. La API la llama cuando la generación falla |
+
+### `ai_flyer_usage`
+
+Una fila por generación de flyers con IA (3 opciones). Fuente: `supabase/migrations/003_ai_flyers.sql`. Mismas columnas, índice y restricciones de acceso que `ai_copy_usage`.
+
+| Función | Quién | Qué hace |
+|---|---|---|
+| `get_ai_flyer_usage()` | `authenticated` | Generaciones propias del mes actual |
+| `reserve_ai_flyer_usage()` | `authenticated` | Bloquea al agente, comprueba plan y cupo e inserta una fila. Devuelve el `id`. Lanza `PRO_REQUIRED` o `AI_FLYER_LIMIT_REACHED` |
+| `release_ai_flyer_usage(id)` | `authenticated` | Borra esa reserva si es del agente |
 
 ### RLS y permisos
 
@@ -154,12 +171,14 @@ JSON en ambos sentidos. Desde el navegador conviene usar `apiFetch` (`src/lib/cl
 | 400 | `PHOTO_LIMIT_REACHED` | `upload-url` |
 | 401 | `UNAUTHENTICATED` | todos |
 | 403 | `PLAN_LIMIT_REACHED` | `POST /api/properties`, `PATCH /api/properties/[id]` |
+| 403 | `PRO_REQUIRED` | `flyers/ai` en plan `free` |
 | 404 | `NOT_FOUND` | propiedad inexistente **o de otro agente** |
 | 429 | `AI_RATE_LIMITED` | `generate-copy`: Gemini está saturado; reintentar en un minuto |
 | 429 | `AI_RATE_LIMIT_REACHED` | `generate-copy`: el agente agotó su cupo diario (§2). `message` indica el límite de su plan |
+| 429 | `AI_FLYER_LIMIT_REACHED` | `flyers/ai`: sin generaciones este mes (§2) |
 | 500 | `INTERNAL_ERROR` | todos |
-| 502 | `AI_FAILED` | `generate-copy`: fallo del proveedor o respuesta con formato inválido |
-| 503 | `AI_NOT_CONFIGURED` | `generate-copy` sin `GEMINI_API_KEY` |
+| 502 | `AI_FAILED` | `generate-copy`: fallo del proveedor o respuesta con formato inválido. `flyers/ai`: no se pudo leer la foto principal |
+| 503 | `AI_NOT_CONFIGURED` | `generate-copy` y `flyers/ai` sin `GEMINI_API_KEY` |
 | 503 | `STORAGE_NOT_CONFIGURED` | `upload-url` sin variables de R2 |
 | 503 | `CONFIG_MISSING` | todos, en producción sin claves de Supabase |
 | 504 | `AI_TIMEOUT` | `generate-copy`, más de 25 s |
@@ -185,7 +204,7 @@ JSON en ambos sentidos. Desde el navegador conviene usar `apiFetch` (`src/lib/cl
   "area_m2": 92, "bedrooms": 2, "bathrooms": 2, // cada uno puede ser null
   "description_raw": "...", // o null
   "photos": ["https://..."],
-  "ai_copy": { "whatsapp": "...", "portal": "...", "tiktok_script": "..." }, // o null
+  "ai_copy": { "whatsapp": "...", "portal": "...", "tiktok_script": "...", "hashtags": ["#Miraflores"] }, // o null
   "status": "active", "created_at": "2026-01-20T15:00:00+00:00"
 }
 ```
@@ -252,7 +271,7 @@ También borra de R2 las fotos de la propiedad, con las mismas reglas que §5.8.
 { "uploads": [{ "upload_url": "https://...", "public_url": "https://...", "headers": { "Content-Type": "image/webp" }, "expires_in": 300 }] }
 ```
 
-`uploadPhotos(files, propertyId?)` de `src/lib/client/upload-photos.ts` ya hace los pasos 1 a 3 y devuelve las `public_url`. Flujo completo:
+`uploadPhoto(file, signal?)` de `src/lib/client/upload-photos.ts` hace los pasos 1 a 3 y devuelve la `public_url`. Los formularios usan `usePhotoUploader` (`src/lib/client/photo-uploader.ts`): sube en segundo plano al elegir, con cancelar y reintentar por foto; solo se bloquea el botón de guardar mientras alguna sube. Las que fallan no se guardan. Flujo completo:
 1. `compressImage(file)` de `src/lib/client/compress-image.ts`.
 2. `POST /api/upload-url` con `type` y `size` del archivo **comprimido**.
 3. `fetch(upload_url, { method: "PUT", headers, body: file })`. Tipo y tamaño van firmados: si no coinciden, R2 responde 403.
@@ -263,15 +282,21 @@ También borra de R2 las fotos de la propiedad, con las mismas reglas que §5.8.
 {
   "title": "opcional", "operation": "venta", "property_type": "departamento",
   "price": 245000, "currency": "USD", "district": "Miraflores",
-  "area_m2": 92, "bedrooms": 2, "bathrooms": 2, "description_raw": "Piso 5, cochera incluida"
+  "area_m2": 92, "bedrooms": 2, "bathrooms": 2, "description_raw": "Piso 5, cochera incluida",
+  "photos": ["https://..."]
 }
 ```
 Obligatorios: `operation, property_type, price, currency, district`.
 
+`photos` (máx. 10) sirve para el guion: el servidor las descarga, las reduce a 512 px y las numera en ese orden. Solo descarga fotos subidas por el propio agente y de `images.unsplash.com` (seed y demo); las demás, y las que fallen, se omiten.
+
 **200**
 ```json
-{ "copy": { "whatsapp": "...", "portal": "...", "tiktok_script": "..." } }
+{ "copy": { "whatsapp": "...", "portal": "...", "tiktok_script": "...", "hashtags": ["#Miraflores", "..."] } }
 ```
+- `tiktok_script`: un solo texto con `GANCHO (0–3 s)`, `RECORRIDO` (una línea `Foto N · Ambiente: frase` por foto, o `Toma N` sin fotos) y `CIERRE`.
+- `hashtags`: de 10 a 12, en 3 capas (zona, intención y rubro). La IA propone y `src/lib/hashtags.ts` limpia y completa. Es opcional al guardar: los textos anteriores no lo tienen.
+
 **429** `AI_RATE_LIMIT_REACHED` (cupo diario agotado, §2):
 ```json
 { "error": { "code": "AI_RATE_LIMIT_REACHED", "message": "Alcanzaste tu límite diario de 5 generaciones en el plan gratis. Vuelve mañana o mejora a Pro." } }
@@ -279,6 +304,22 @@ Obligatorios: `operation, property_type, price, currency, district`.
 En `pro` el mensaje es "Alcanzaste tu límite diario de 50 generaciones en el plan Pro. Vuelve mañana.". Las respuestas 4xx y 5xx de este endpoint no consumen cupo.
 
 **No guarda nada**: para conservar el texto, enviarlo como `ai_copy` en `POST` o `PATCH /api/properties`. Puede tardar varios segundos; mostrar estado de carga.
+
+### 5.12 `POST /api/flyers/ai`
+```json
+{ "property_id": "uuid", "format": "story" }
+```
+`format`: `story` (9:16, 1080×1920) o `post` (4:5, 1080×1350). Usa `photos[0]` y los datos guardados; sin fotos responde `400 VALIDATION_ERROR`.
+
+**200** `application/x-ndjson`, una línea por evento en cuanto ocurre:
+```
+{"type":"flyer","style":"proptech","image":"data:image/jpeg;base64,..."}
+{"type":"error","style":"impacto","message":"No pudimos crear esta opción."}
+{"type":"done","remaining":14}
+```
+Los errores previos (plan, cupo, configuración) llegan como JSON normal (§5.1). `done` puede faltar si no se pudo leer el cupo. Los flyers **no se guardan**. En el navegador, `requestAiFlyers` y `downloadAsPng` (`src/lib/client/ai-flyers.ts`).
+
+Modelo: `GEMINI_IMAGE_MODEL`; por defecto `gemini-3.1-flash-image`. Máximo 90 s por imagen.
 
 ## 6. Demo pública y modo demo
 

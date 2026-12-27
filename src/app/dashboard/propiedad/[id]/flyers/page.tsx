@@ -5,6 +5,7 @@ import { notFound } from "next/navigation";
 import { FlyerStudio } from "@/components/flyer-studio";
 import { Reveal } from "@/components/motion";
 import { ThemeToggle } from "@/components/theme";
+import { getRemainingAiFlyers } from "@/lib/server/ai-flyers";
 import { getOwnAgent } from "@/lib/server/agents";
 import { requirePageSession } from "@/lib/server/auth";
 import { ApiError } from "@/lib/server/errors";
@@ -25,6 +26,7 @@ export default async function FlyersPage({ params }: Props) {
       throw error;
     }),
   ]);
+  const aiRemaining = await getRemainingAiFlyers(session, agent);
 
   return (
     <div className="min-h-dvh bg-paper text-ink">
@@ -65,7 +67,7 @@ export default async function FlyersPage({ params }: Props) {
           <h1 className="mt-1 font-serif text-2xl font-semibold text-ink sm:text-3xl">{property.title}</h1>
         </Reveal>
 
-        <FlyerStudio property={property} agent={agent} />
+        <FlyerStudio property={property} agent={agent} aiRemaining={aiRemaining} />
       </main>
     </div>
   );

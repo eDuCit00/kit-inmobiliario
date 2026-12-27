@@ -32,6 +32,7 @@ import {
 } from "@/lib/flyers";
 import { PRO_UPGRADE_WHATSAPP_URL } from "@/lib/plans";
 import type { Agent, Property } from "@/lib/schemas";
+import { AiFlyerStudio } from "./ai-flyer-studio";
 import { FlyerCanvas } from "./flyer-canvas";
 import { AnimatedCheck } from "./motion";
 
@@ -165,7 +166,93 @@ function SafeZoneOverlay({ format }: { format: FlyerFormat }) {
   );
 }
 
-export function FlyerStudio({ property, agent }: { property: Property; agent: Agent }) {
+type StudioTab = "canvas" | "ai";
+
+const TABS: { key: StudioTab; label: string }[] = [
+  { key: "canvas", label: "Estudio" },
+  { key: "ai", label: "Flyers con IA ✨" },
+];
+
+/** Dos pestañas. Ambas siguen montadas para no perder lo configurado ni lo generado al cambiar. */
+export function FlyerStudio({
+  property,
+  agent,
+  aiRemaining,
+}: {
+  property: Property;
+  agent: Agent;
+  aiRemaining: number | null;
+}) {
+  const [tab, setTab] = useState<StudioTab>("canvas");
+
+  return (
+    <MotionConfig reducedMotion="user">
+      <div
+        role="tablist"
+        aria-label="Tipo de flyer"
+        className="mb-6 grid grid-cols-[2fr_3fr] gap-1 rounded-xl border border-sand bg-surface p-1 sm:max-w-md"
+      >
+        {TABS.map(({ key, label }) => (
+          <button
+            key={key}
+            type="button"
+            role="tab"
+            id={`flyer-tab-${key}`}
+            aria-selected={tab === key}
+            aria-controls={`flyer-panel-${key}`}
+            tabIndex={tab === key ? 0 : -1}
+            onClick={() => setTab(key)}
+            onKeyDown={(event) => {
+              if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
+              const next = key === "canvas" ? "ai" : "canvas";
+              setTab(next);
+              document.getElementById(`flyer-tab-${next}`)?.focus();
+            }}
+            className={`relative inline-flex min-h-11 cursor-pointer items-center justify-center gap-1.5 rounded-lg px-2 text-sm font-semibold transition-colors ${FOCUS_RING} ${
+              tab === key ? "text-on-accent" : "text-stone hover:text-ink"
+            }`}
+          >
+            {tab === key && (
+              <motion.span layoutId="flyer-tab" transition={SMOOTH} className="absolute inset-0 rounded-lg bg-accent" />
+            )}
+            <span className="relative">{label}</span>
+            {key === "ai" && (
+              <span className="relative rounded-full bg-emerald-soft px-2 py-0.5 text-xs font-semibold text-emerald">
+                Pro
+              </span>
+            )}
+          </button>
+        ))}
+      </div>
+
+      {TABS.map(({ key }) => (
+        <motion.div
+          key={key}
+          role="tabpanel"
+          id={`flyer-panel-${key}`}
+          aria-labelledby={`flyer-tab-${key}`}
+          hidden={tab !== key}
+          initial={false}
+          animate={{ opacity: tab === key ? 1 : 0 }}
+          transition={{ duration: 0.25, ease: LINEAR_EASE }}
+        >
+          {key === "canvas" ? (
+            <CanvasStudio property={property} agent={agent} />
+          ) : (
+            <AiFlyerStudio
+              property={property}
+              agent={agent}
+              initialRemaining={aiRemaining}
+              onBack={() => setTab("canvas")}
+            />
+          )}
+        </motion.div>
+      ))}
+    </MotionConfig>
+  );
+}
+
+function CanvasStudio({ property, agent }: { property: Property; agent: Agent }) {
   const isPro = agent.plan === "pro";
   const watermarkUnlocked = canHideWatermark(agent.plan);
 
@@ -190,9 +277,12 @@ export function FlyerStudio({ property, agent }: { property: Property; agent: Ag
   useEffect(() => {
     const el = previewContainerRef.current;
     if (!el) return;
-    const update = () =>
+    const update = () => {
+      // Oculto tras la otra pestaña mide 0: se conserva el último tamaño.
+      if (el.clientWidth === 0) return;
       // En móvil la vista previa es más baja para que los controles asomen debajo.
       setAvailable({ width: el.clientWidth, height: window.innerWidth < 1024 ? 460 : 640 });
+    };
     update();
     const observer = new ResizeObserver(update);
     observer.observe(el);

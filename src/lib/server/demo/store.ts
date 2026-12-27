@@ -1,20 +1,32 @@
 import "server-only";
 import { randomUUID } from "node:crypto";
-import { AI_DAILY_LIMITS, type Agent, type Property, type PublicAgent } from "../../schemas";
+import { AI_DAILY_LIMITS, AI_FLYER_MONTHLY_LIMIT, type Agent, type Property, type PublicAgent } from "../../schemas";
+import { ApiError } from "../errors";
 import { SlugTakenError, type AgentRepo, type PublicRepo } from "../repo";
 import { DEMO_AGENT, DEMO_PROPERTIES } from "./data";
 
-type State = { agent: Agent; properties: Property[]; aiCopyUsage: { id: string; at: number }[] };
+type Usage = { id: string; at: number };
+type State = { agent: Agent; properties: Property[]; aiCopyUsage: Usage[]; aiFlyerUsage: Usage[] };
 
 const DAY_MS = 24 * 60 * 60 * 1000;
+
+/** "2026-12" en hora de Lima, como en 003_ai_flyers.sql. */
+const limaMonth = (at: number) =>
+  new Intl.DateTimeFormat("en-CA", { timeZone: "America/Lima", year: "numeric", month: "2-digit" }).format(at);
 
 // En globalThis para que páginas y endpoints compartan datos y sobrevivan a la recarga en caliente.
 const holder = globalThis as typeof globalThis & { __kitDemo?: State };
 
 function state(): State {
-  holder.__kitDemo ??= structuredClone({ agent: DEMO_AGENT, properties: DEMO_PROPERTIES, aiCopyUsage: [] });
-  // Un estado creado por una versión anterior durante la recarga en caliente no trae este campo.
+  holder.__kitDemo ??= structuredClone({
+    agent: DEMO_AGENT,
+    properties: DEMO_PROPERTIES,
+    aiCopyUsage: [],
+    aiFlyerUsage: [],
+  });
+  // Un estado creado por una versión anterior durante la recarga en caliente no trae estos campos.
   holder.__kitDemo.aiCopyUsage ??= [];
+  holder.__kitDemo.aiFlyerUsage ??= [];
   return holder.__kitDemo;
 }
 
@@ -78,6 +90,22 @@ export const demoAgentRepo: AgentRepo = {
   async releaseAiCopy(id) {
     const current = state();
     current.aiCopyUsage = current.aiCopyUsage.filter((usage) => usage.id !== id);
+  },
+  async countAiFlyers() {
+    const month = limaMonth(Date.now());
+    return state().aiFlyerUsage.filter((usage) => limaMonth(usage.at) === month).length;
+  },
+  async reserveAiFlyer() {
+    const current = state();
+    if (current.agent.plan !== "pro") throw new ApiError("PRO_REQUIRED");
+    if ((await demoAgentRepo.countAiFlyers()) >= AI_FLYER_MONTHLY_LIMIT) throw new ApiError("AI_FLYER_LIMIT_REACHED");
+    const id = randomUUID();
+    current.aiFlyerUsage.push({ id, at: Date.now() });
+    return id;
+  },
+  async releaseAiFlyer(id) {
+    const current = state();
+    current.aiFlyerUsage = current.aiFlyerUsage.filter((usage) => usage.id !== id);
   },
 };
 

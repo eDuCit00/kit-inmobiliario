@@ -1,8 +1,10 @@
 # HANDOFF.md
 
-**Estado (22-12-2026):** Fase 1 (backend/datos), Fase 2 (UI editorial mobile-first + generador de flyers PNG en navegador), modo claro/oscuro, tope diario de IA, limpieza de fotos en R2 y cambio de marca a **Vitri** terminados. El contrato está en `SPEC.md`.
+**Estado (27-12-2026):** Fase 1 (backend/datos), Fase 2 (UI editorial mobile-first + generador de flyers PNG en navegador), modo claro/oscuro, tope diario de IA, limpieza de fotos en R2 y cambio de marca a **Vitri** terminados. El contrato está en `SPEC.md`.
 
-> **Antes de desplegar el código actual:** ejecuta `supabase/migrations/002_ai_rate_limit.sql` en el SQL Editor de Supabase. Sin esa migración, `POST /api/generate-copy` responde 500 a todos los usuarios.
+> **Antes de desplegar el código actual**, ejecuta en el SQL Editor de Supabase las migraciones que falten:
+> - `supabase/migrations/002_ai_rate_limit.sql`: sin ella, `POST /api/generate-copy` responde 500 a todos los usuarios.
+> - `supabase/migrations/003_ai_flyers.sql`: sin ella, los flyers con IA responden 500 y no se ve el contador. El resto de la app funciona.
 
 ## Empezar
 ```bash
@@ -121,6 +123,21 @@ La cuenta demo ya tiene sus 2 activas: crear otra devuelve `PLAN_LIMIT_REACHED`.
 - El PNG es idéntico con las guías activadas y sin ellas, y si se descarga a mitad de una transición de paleta.
 - Pro, en escritorio y modo oscuro: paletas, color propio y código no válido. **Sin probar:** Safari/iOS y dispositivos reales.
 
+## Construido (27-12-2026 — Subida en segundo plano, hashtags, guion por fotos y flyers con IA)
+- **Fotos en segundo plano:** `photo-uploader.ts` (store sin React, con pruebas) y `photo-picker.tsx`, compartidos por alta y edición. La compresión va de una en una y las subidas en paralelo. **Cambio en edición:** agregar fotos ya no guarda solo; se guarda con "Guardar cambios" y un aviso lo recuerda.
+- **Textos IA:** hashtags en 3 capas y guion "Gancho / Recorrido / Cierre" foto por foto, en la misma llamada y con el mismo cupo diario. El guion sigue siendo un texto editable en `tiktok_script`: sin migración y compatible con lo guardado.
+- **Flyers con IA (Pro):** pestaña nueva junto al estudio de siempre, que no cambió. Ver `SPEC.md` §2 y §5.12. La respuesta va por partes para mostrar cada opción al llegar y no chocar con límites de tamaño del hosting.
+- **Seguridad:** `photos` se puede escribir con la anon key, así que `src/lib/server/photos.ts` solo descarga de una lista de orígenes y sin redirecciones (SSRF).
+- **Variable nueva, opcional:** `GEMINI_IMAGE_MODEL`. **Dependencia declarada:** `sharp` (ya la instalaba Next).
+- **Costo** (precios de Google, dic-2026, imagen 1K): unos US$ 0.20 por generación con `gemini-3.1-flash-image`, hasta US$ 3 al mes por usuario Pro que agote el cupo. Con `gemini-3.1-flash-lite-image`, la mitad. Una imagen que supera los 90 s puede cobrarse igual aunque se devuelva el cupo.
+- `eslint.config.mjs` ignora `.agents/` y `data/` (skills de terceros), que hacían fallar `npm run lint`.
+
+## Verificado (27-12-2026)
+- `tsc`, lint, pruebas y build en verde. SQL de la 003 en PGlite: plan, tope, cambio de mes, permisos y liberación.
+- En Chrome a 390 px y escritorio, en demo, con un R2 local lento: campos editables mientras sube, contador, cancelar, reintentar tras un fallo, publicar y editar. Flyers con imágenes **simuladas**: llegada por partes, una opción fallida, cupo agotado, vista grande y PNG de 1080×1920.
+- Con Gemini real: textos, hashtags y guion con 3 fotos (unos 8 s; 786 tokens de imagen). Los dos modelos de imagen existen para la clave configurada.
+- **Sin verificar:** una generación de flyers con el modelo de imagen real (es de pago): fidelidad de la foto, ortografía, precio y zonas seguras. Tampoco las funciones de la 003 a través de PostgREST ni Safari/iOS.
+
 ## Configurar servicios reales
 1. **Supabase:** crea un proyecto nuevo. Ejecuta `001_init.sql` en el SQL Editor. En Authentication > URL Configuration, pon la URL del sitio y añade `http://localhost:3000/auth/callback` y la de producción a las redirecciones. `seed.sql` es **solo para desarrollo**: crea un usuario con contraseña conocida.
 2. **R2:** crea el bucket, conéctale un dominio público y un token con lectura y escritura solo sobre ese bucket. Agrega esta regla CORS con tus dominios:
@@ -151,7 +168,7 @@ Cada fallo deja una línea `[generate-copy]` en los logs de Vercel con el HTTP y
 ## Pendiente antes de lanzar
 - Cobro del plan `pro`. Mientras tanto se cambia a mano en el panel de Supabase.
 - **Fotos huérfanas que aún quedan en R2:** las subidas que nunca se guardan (el agente sube fotos y abandona el formulario) y las de un usuario borrado desde Supabase. Para eso hace falta una tarea periódica que liste el bucket y borre lo que ninguna fila referencia; necesitaría la `service_role` o una Edge Function.
-- La UI no muestra cuántas generaciones de IA quedan. Requeriría un endpoint nuevo (por ejemplo `GET /api/ai-usage`).
+- La UI no muestra cuántas generaciones de **textos** con IA quedan. Requeriría un endpoint nuevo (por ejemplo `GET /api/ai-usage`).
 
 ## Notas
 - **Video de lanzamiento:** proyecto Remotion independiente en `marketing/video-lanzamiento/` (ver su `README.md`). `marketing` está excluido en `tsconfig.json` y `eslint.config.mjs` para que el build de la app no lo compile.

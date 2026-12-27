@@ -49,7 +49,9 @@ const PUBLIC_AGENT_COLUMNS = Object.keys(publicAgentRow.shape).join(", ");
 type DbError = { code?: string; message: string };
 
 function fail(error: DbError): never {
-  if (error.message === "PLAN_LIMIT_REACHED") throw new ApiError("PLAN_LIMIT_REACHED");
+  for (const code of ["PLAN_LIMIT_REACHED", "PRO_REQUIRED", "AI_FLYER_LIMIT_REACHED"] as const) {
+    if (error.message === code) throw new ApiError(code);
+  }
   throw new Error(`Supabase ${error.code ?? ""}: ${error.message}`);
 }
 
@@ -133,6 +135,20 @@ export function supabaseAgentRepo(db: SupabaseClient, agentId: string): AgentRep
     },
     async releaseAiCopy(id) {
       const { error } = await db.rpc("release_ai_copy_usage", { p_id: id });
+      if (error) fail(error);
+    },
+    async countAiFlyers() {
+      const { data, error } = await db.rpc("get_ai_flyer_usage");
+      if (error) fail(error);
+      return z.number().parse(data);
+    },
+    async reserveAiFlyer() {
+      const { data, error } = await db.rpc("reserve_ai_flyer_usage");
+      if (error) fail(error);
+      return z.string().parse(data);
+    },
+    async releaseAiFlyer(id) {
+      const { error } = await db.rpc("release_ai_flyer_usage", { p_id: id });
       if (error) fail(error);
     },
   };

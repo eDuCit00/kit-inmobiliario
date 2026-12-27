@@ -32,6 +32,12 @@ export interface AgentRepo {
   reserveAiCopy(): Promise<AiCopyReservation>;
   /** Devuelve el cupo de una generación que falló. */
   releaseAiCopy(id: string): Promise<void>;
+  /** Generaciones de flyers con IA usadas en el mes actual. */
+  countAiFlyers(): Promise<number>;
+  /** Reserva una generación de flyers. Lanza PRO_REQUIRED o AI_FLYER_LIMIT_REACHED. Devuelve el id. */
+  reserveAiFlyer(): Promise<string>;
+  /** Devuelve el cupo de una generación de flyers que falló. */
+  releaseAiFlyer(id: string): Promise<void>;
 }
 
 /** Lo que ve cualquier visitante: solo propiedades activas. */
